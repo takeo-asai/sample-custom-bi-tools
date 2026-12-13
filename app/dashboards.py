@@ -12,12 +12,14 @@ router = APIRouter()
 
 @router.get("/dashboards")
 def list_dashboards() -> list[dict[str, str]]:
-    """List the dashboard pages (static/dashboards/*.html) with the title from each <title>."""
+    """List the dashboard pages (static/dashboards/**/*.html) with the title from each <title>."""
     items = []
-    for path in sorted(DASHBOARDS_DIR.glob("*.html")):
+    for path in sorted(DASHBOARDS_DIR.rglob("*.html")):
         match = TITLE.search(path.read_text(encoding="utf-8"))
-        title = html.unescape(match.group(1).strip()) if match else path.stem
+        relative = path.relative_to(DASHBOARDS_DIR)
+        name = relative.with_suffix("").as_posix()
+        title = html.unescape(match.group(1).strip()) if match else name
         items.append(
-            {"name": path.stem, "title": title, "path": f"/dashboards/{path.name}"}
+            {"name": name, "title": title, "path": f"/dashboards/{relative.as_posix()}"}
         )
     return items
