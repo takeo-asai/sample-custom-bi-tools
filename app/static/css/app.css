@@ -6,6 +6,9 @@
  *   12 columns of 64px (4x16px) give 12 * 64 + 11 * 32 = 1120px = 70rem.
  * - Spacing scale from an 8px unit: 8px, 24px (3x), 64px (8x).
  * DADS gives no numbers for the page margin or a maximum width; 24px and 70rem are our choices.
+ *
+ * Screens do not need to change this file. Put side-by-side blocks in a .row and give
+ * each block a column span (.col-4, .col-8); a chart container takes the .chart class.
  */
 :root {
   --space-1: 0.5rem;
@@ -26,8 +29,15 @@ main {
   padding: var(--space-3) var(--page-margin);
 }
 
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3) var(--gutter);
+}
+
 @media (min-width: 768px) {
-  main {
+  main,
+  .row {
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);
   }
@@ -35,19 +45,92 @@ main {
   main > * {
     grid-column: 1 / -1;
   }
+
+  .col-4 {
+    grid-column: span 4;
+  }
+
+  .col-8 {
+    grid-column: span 8;
+  }
 }
 
 section > * + * {
   margin-top: var(--space-3);
 }
 
+/*
+ * Chart card: the heading, the captions and the chart of one chart, in one block with the same
+ * background as the KPI card. Put .chart-card and a column span on the <section>. The captions
+ * are quieter than the chart, like the subtitle of the Digital Agency Power BI theme (10pt,
+ * #626264): the period above the chart, the series and the source below it. Keep the number of
+ * caption lines the same in the cards of one row, so that the charts start at the same height.
+ */
+.chart-card {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #f8f8fb;
+}
+
+.chart-card > * + * {
+  margin-top: var(--space-1);
+}
+
+.chart-card__meta {
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  color: #626264;
+}
+
+.chart-card__meta span + span {
+  margin-left: 1rem;
+}
+
 [hidden] {
   display: none !important;
 }
 
-#chart {
+.chart {
   width: 100%;
   height: 320px;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+/*
+ * KPI card: a chart type for one key number. It follows the card of the Digital Agency Power BI
+ * theme: light background, blue accent bar, label 12pt (16px) and value 36pt (48px). Power BI
+ * sizes are in points. Write the markup in the HTML and set only the numbers from the script:
+ * <dl class="kpi-card col-4"> with a .kpi-card__label (dt), a .kpi-card__value (dd), and
+ * optionally a .kpi-card__unit (span in the value) and a .kpi-card__note (dd).
+ */
+.kpi-card {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #3460fb;
+  border-radius: 0.75rem;
+  background: #f8f8fb;
+  color: #000000;
+}
+
+.kpi-card__label {
+  font-size: 1rem;
+}
+
+.kpi-card__value {
+  margin: 0;
+  font-size: 3rem;
+  line-height: 1.3;
+}
+
+.kpi-card__unit {
+  margin-left: 0.25rem;
+  font-size: 1rem;
+}
+
+.kpi-card__note {
+  margin: 0;
+  font-size: 0.875rem;
 }
 
 dads-scroll-shadow {
