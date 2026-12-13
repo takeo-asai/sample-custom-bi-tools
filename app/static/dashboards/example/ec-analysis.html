@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EC 売上分析</title>
+  <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/400.css">
+  <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/700.css">
+  <link rel="stylesheet" href="/vendor/dads/global.css">
+  <link rel="stylesheet" href="/vendor/dads/components/breadcrumb/breadcrumb.css">
+  <link rel="stylesheet" href="/vendor/dads/components/heading/heading.css">
+  <link rel="stylesheet" href="/vendor/dads/components/form-control-label/form-control-label.css">
+  <link rel="stylesheet" href="/vendor/dads/components/select/select.css">
+  <link rel="stylesheet" href="/vendor/dads/components/tab/tab.css">
+  <link rel="stylesheet" href="/vendor/dads/components/chip-label/chip-label.css">
+  <link rel="stylesheet" href="/vendor/dads/components/description-list/description-list.css">
+  <link rel="stylesheet" href="/vendor/dads/components/disclosure/disclosure.css">
+  <link rel="stylesheet" href="/vendor/dads/components/table/table.css">
+  <link rel="stylesheet" href="/vendor/dads/components/notification-banner/notification-banner.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/vendor/dads/components/tab/tab.js"></script>
+  <script type="module" src="/vendor/dads/components/table/scroll-shadow.js"></script>
+  <script type="module" src="/js/dashboards/example/ec-analysis.js"></script>
+</head>
+<body>
+  <main>
+    <!-- component: breadcrumb -->
+    <nav class="dads-breadcrumb" aria-labelledby="breadcrumb-label">
+      <span id="breadcrumb-label" class="dads-u-visually-hidden">現在位置</span>
+      <p class="dads-breadcrumb__list">
+        <span class="dads-breadcrumb__item">
+          <a class="dads-breadcrumb__link" href="/">ダッシュボード一覧</a>
+          <span class="dads-breadcrumb__separator">
+            <svg class="dads-breadcrumb__separator-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M4.5 11L4 10.5L8 6.5L4 2.5L4.5 2L9 6.5L4.5 11Z" fill="currentcolor" />
+            </svg>
+          </span>
+        </span>
+        <span class="dads-breadcrumb__item" aria-current="page">EC 売上分析</span>
+      </p>
+    </nav>
+
+    <!-- component: heading -->
+    <div class="dads-heading" data-size="36" data-rule="6">
+      <h1 class="dads-heading__heading">EC 売上分析</h1>
+    </div>
+
+    <!-- component: notification-banner (error) -->
+    <div id="error" class="dads-notification-banner" data-style="standard" data-type="error" role="alert" hidden>
+      <h2 class="dads-notification-banner__heading">
+        <svg class="dads-notification-banner__icon" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="エラー">
+          <path d="M8.25 21 3 15.75v-7.5L8.25 3h7.5L21 8.25v7.5L15.75 21h-7.5Z" fill="currentcolor"/>
+          <path d="m12 13.4-2.85 2.85-1.4-1.4L10.6 12 7.75 9.15l1.4-1.4L12 10.6l2.85-2.85 1.4 1.4L13.4 12l2.85 2.85-1.4 1.4L12 13.4Z" fill="Canvas"/>
+        </svg>
+        <span class="dads-notification-banner__heading-text">データを取得できませんでした</span>
+      </h2>
+    </div>
+
+    <!-- Filter: the period applies to the whole screen -->
+    <div class="row">
+      <!-- component: form-control-label, select -->
+      <div class="dads-form-control-label col-4" data-size="md">
+        <label class="dads-form-control-label__label" for="days">表示期間</label>
+        <div class="dads-form-control-label__field">
+          <span class="dads-select">
+            <span class="dads-select__control">
+              <select id="days" class="dads-select__select" data-size="md">
+                <option value="14">直近 14 日間</option>
+                <option value="28" selected>直近 28 日間</option>
+                <option value="56">直近 56 日間</option>
+              </select>
+              <svg class="dads-select__chevron" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 17L3 8L4 7L12 15L20 7L21 8L12 17Z" fill="currentcolor"/>
+              </svg>
+            </span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Row 1: numbers, each with the change from the previous period -->
+    <section aria-labelledby="summary-heading">
+      <!-- component: heading -->
+      <div class="dads-heading" data-size="24">
+        <h2 id="summary-heading" class="dads-heading__heading">売上の概要</h2>
+      </div>
+      <!-- component: card -->
+      <div class="row">
+        <dl class="kpi-card col-4">
+          <dt class="kpi-card__title">売上合計</dt>
+          <dd class="kpi-card__value"><span id="kpi-sales"></span><span class="kpi-card__unit">円</span></dd>
+          <dd class="kpi-card__change">
+            <span id="kpi-sales-delta" class="kpi-card__delta" data-direction="up">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentcolor" stroke-width="1.5"/></svg>
+              <span id="kpi-sales-change"></span>
+            </span>
+            <span>前期比</span>
+          </dd>
+        </dl>
+        <dl class="kpi-card col-4">
+          <dt class="kpi-card__title">注文数</dt>
+          <dd class="kpi-card__value"><span id="kpi-orders"></span><span class="kpi-card__unit">件</span></dd>
+          <dd class="kpi-card__change">
+            <span id="kpi-orders-delta" class="kpi-card__delta" data-direction="up">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentcolor" stroke-width="1.5"/></svg>
+              <span id="kpi-orders-change"></span>
+            </span>
+            <span>前期比</span>
+          </dd>
+        </dl>
+        <dl class="kpi-card col-4">
+          <dt class="kpi-card__title">CVR（注文数 ÷ セッション数）</dt>
+          <dd class="kpi-card__value"><span id="kpi-cvr"></span><span class="kpi-card__unit">%</span></dd>
+          <dd class="kpi-card__change">
+            <span id="kpi-cvr-delta" class="kpi-card__delta" data-direction="up">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentcolor" stroke-width="1.5"/></svg>
+              <span id="kpi-cvr-change"></span>
+            </span>
+            <span>前期との差</span>
+          </dd>
+        </dl>
+      </div>
+    </section>
+
+    <!-- Row 2: trend by category and the share of the period -->
+    <div class="row">
+      <section class="chart-card col-8" aria-labelledby="area-heading">
+        <!-- component: heading -->
+        <div class="dads-heading" data-size="18">
+          <h2 id="area-heading" class="dads-heading__heading">カテゴリ別の日次売上の推移（単位：円）</h2>
+        </div>
+        <p class="chart-card__meta">期間：<span data-period></span></p>
+        <div id="area-chart" class="chart" role="img" aria-label="カテゴリ別の日次売上を積み上げた面グラフ。上から家電、衣料品、食品。"></div>
+        <p class="chart-card__meta"><span>系列：食品、衣料品、家電（下から積み上げ）</span><span>出典：モックデータ</span></p>
+      </section>
+
+      <section class="chart-card col-4" aria-labelledby="donut-heading">
+        <!-- component: heading -->
+        <div class="dads-heading" data-size="18">
+          <h2 id="donut-heading" class="dads-heading__heading">売上の構成比（単位：%）</h2>
+        </div>
+        <p class="chart-card__meta">期間：<span data-period></span></p>
+        <div id="donut-chart" class="chart" role="img" aria-label="カテゴリ別の売上の構成比を示すドーナツグラフ。中央に売上合計を表示。"></div>
+        <p class="chart-card__meta"><span>出典：モックデータ</span></p>
+      </section>
+    </div>
+
+    <!-- Row 3: two metrics of different units on the same time axis -->
+    <!--
+      色の補足: CVR の線は Yellow 800（#A58000、colors.md の Secondary）にしています。
+      js/dashboards/example/ec-analysis.js で指定しており、「系列に色を指定しない」の例外です。
+      理由: テーマの色のままだと、1 つ目の系列（棒）は Blue 900（#0017C1）、2 つ目の系列（線）は
+      Blue 600（#3460FB）になります。濃い青の棒に重なる青い線は見分けにくく、左右の軸も色で
+      系列と対応づけられません。Yellow 800 は背景（#F8F8FB）に対して 3:1 以上を保ち、棒とは
+      色相が違います。線は破線と四角のマーカーにし、軸のタイトルに単位を入れているので、
+      色だけで区別していません。テーマの色のままにする場合は、CVR 系列と右軸のタイトルの
+      色指定を外し、棒を薄い色にします。
+    -->
+    <div class="row">
+      <section class="chart-card col-12" aria-labelledby="weekly-heading">
+        <!-- component: heading -->
+        <div class="dads-heading" data-size="18">
+          <h2 id="weekly-heading" class="dads-heading__heading">週次の売上（単位：円）と CVR（単位：%）</h2>
+        </div>
+        <p class="chart-card__meta">期間：<span data-period></span></p>
+        <div id="weekly-chart" class="chart" role="img" aria-label="週ごとの売上の棒グラフと、CVR の折れ線グラフ。左の軸が売上、右の軸が CVR。"></div>
+        <p class="chart-card__meta"><span>系列：売上（棒、左の軸）、CVR（破線、右の軸）</span><span>横軸：週の開始日</span><span>出典：モックデータ</span></p>
+      </section>
+    </div>
+
+    <!-- Row 4: tables, switched by tab -->
+    <section aria-labelledby="detail-heading">
+      <!-- component: heading -->
+      <div class="dads-heading" data-size="24">
+        <h2 id="detail-heading" class="dads-heading__heading">売上の内訳</h2>
+      </div>
+      <!-- component: tab -->
+      <dads-tab class="dads-tab">
+        <ul class="dads-tab__list" data-js-tab-list aria-labelledby="detail-heading">
+          <li><a class="dads-tab__tab" href="#detail-category" data-js-tab aria-current="true"><span>カテゴリ別</span></a></li>
+          <li><a class="dads-tab__tab" href="#detail-weekly" data-js-tab><span>週別</span></a></li>
+        </ul>
+        <div class="dads-tab__panels">
+          <div id="detail-category" class="dads-tab__panel">
+            <!-- component: table (with scroll-shadow) -->
+            <dads-scroll-shadow>
+              <div class="dads-table table-full">
+                <table class="dads-table__table">
+                  <thead>
+                    <tr>
+                      <th class="dads-table__col-header" scope="col">カテゴリ</th>
+                      <th class="dads-table__col-header" scope="col">売上（円）</th>
+                      <th class="dads-table__col-header" scope="col">注文数（件）</th>
+                      <th class="dads-table__col-header" scope="col">売上の前期比</th>
+                    </tr>
+                  </thead>
+                  <!-- component: chip-label (in the last column, added by js) -->
+                  <tbody id="category-rows"></tbody>
+                </table>
+              </div>
+            </dads-scroll-shadow>
+          </div>
+          <div id="detail-weekly" class="dads-tab__panel">
+            <!-- component: table (with scroll-shadow) -->
+            <dads-scroll-shadow>
+              <div class="dads-table table-full">
+                <table class="dads-table__table">
+                  <thead>
+                    <tr>
+                      <th class="dads-table__col-header" scope="col">週の開始日</th>
+                      <th class="dads-table__col-header" scope="col">売上（円）</th>
+                      <th class="dads-table__col-header" scope="col">注文数（件）</th>
+                      <th class="dads-table__col-header" scope="col">セッション数</th>
+                      <th class="dads-table__col-header" scope="col">CVR（%）</th>
+                    </tr>
+                  </thead>
+                  <tbody id="weekly-rows"></tbody>
+                </table>
+              </div>
+            </dads-scroll-shadow>
+          </div>
+        </div>
+      </dads-tab>
+    </section>
+
+    <!-- Row 5: definitions -->
+    <div class="row">
+      <div class="col-12">
+        <!-- component: disclosure -->
+        <details class="dads-disclosure">
+          <summary class="dads-disclosure__summary">
+            <svg class="dads-disclosure__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="11" fill="currentcolor"/>
+              <circle class="dads-disclosure__icon-circle" cx="12" cy="12" r="8" fill="currentcolor"/>
+              <path class="dads-disclosure__icon-triangle" d="M17 10H7L12 15L17 10Z" fill="Canvas"/>
+            </svg>
+            指標の定義とデータの更新日
+          </summary>
+          <div class="dads-disclosure__content">
+            <!-- component: description-list -->
+            <dl class="dads-description-list">
+              <div class="dads-description-list__item">
+                <dt>売上</dt>
+                <dd>期間内の、カテゴリ別の売上の合計（円）。</dd>
+              </div>
+              <div class="dads-description-list__item">
+                <dt>注文数</dt>
+                <dd>期間内の、注文の件数。</dd>
+              </div>
+              <div class="dads-description-list__item">
+                <dt>CVR</dt>
+                <dd>注文数 ÷ セッション数。セッション数は、サイトへの訪問の回数。</dd>
+              </div>
+              <div class="dads-description-list__item">
+                <dt>前期</dt>
+                <dd>表示期間の直前の、同じ日数の期間。前期比は、前期の値に対する増減の割合。CVR は、前期との差（ポイント）。</dd>
+              </div>
+              <div class="dads-description-list__item">
+                <dt>週</dt>
+                <dd>表示期間の開始日から 7 日ごと。</dd>
+              </div>
+              <div class="dads-description-list__item">
+                <dt>データの更新日</dt>
+                <dd id="updated"></dd>
+              </div>
+            </dl>
+          </div>
+        </details>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
