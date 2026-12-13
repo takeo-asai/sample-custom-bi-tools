@@ -22,7 +22,6 @@ echarts.registerTheme("digital-agency", {
   backgroundColor: BACKGROUND,
   textStyle: FONT,
   // The Japanese aria-label in the HTML stays: the generated English one is turned off.
-  // The data table next to each chart carries the values.
   aria: { enabled: true, label: { enabled: false } },
   grid: { top: 24, left: 16, right: 16, bottom: 16, containLabel: true },
   categoryAxis: {

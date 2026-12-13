@@ -57,20 +57,26 @@
       <div class="dads-heading" data-size="24">
         <h2 id="summary-heading" class="dads-heading__heading">売上の概要</h2>
       </div>
-      <!-- chart: KPI card (the numbers are set by the script) -->
+      <!-- component: card -->
       <div class="row">
         <dl class="kpi-card col-4">
-          <dt class="kpi-card__label">期間の売上合計</dt>
+          <dt class="kpi-card__title">期間の売上合計</dt>
           <dd class="kpi-card__value"><span id="kpi-total"></span><span class="kpi-card__unit">円</span></dd>
         </dl>
         <dl class="kpi-card col-4">
-          <dt class="kpi-card__label">期間の1日あたり売上</dt>
+          <dt class="kpi-card__title">期間の1日あたり売上</dt>
           <dd class="kpi-card__value"><span id="kpi-average"></span><span class="kpi-card__unit">円</span></dd>
+          <dd class="kpi-card__change">
+            <span id="kpi-delta" class="kpi-card__delta" data-direction="up">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 12 12 4M6 4h6v6" fill="none" stroke="currentcolor" stroke-width="1.5"/></svg>
+              <span id="kpi-change"></span>
+            </span>
+            <span>全期間の1日あたり売上比</span>
+          </dd>
         </dl>
         <dl class="kpi-card col-4">
-          <dt class="kpi-card__label">全期間との比較（1日あたり売上）</dt>
-          <dd class="kpi-card__value"><span id="kpi-change"></span></dd>
-          <dd class="kpi-card__note">全期間（2026-01-01 〜 2026-04-29）の1日あたり売上 <span id="kpi-all-average"></span> 円と比較</dd>
+          <dt class="kpi-card__title">全期間の1日あたり売上</dt>
+          <dd class="kpi-card__value"><span id="kpi-all-average"></span><span class="kpi-card__unit">円</span></dd>
         </dl>
       </div>
     </section>
@@ -83,7 +89,7 @@
           <h2 id="daily-heading" class="dads-heading__heading">日次売上の推移（単位：円）</h2>
         </div>
         <p class="chart-card__meta">期間：2026-03-01 〜 2026-04-29（60日間）</p>
-        <div id="chart" class="chart" role="img" aria-label="日次売上と7日移動平均の折れ線グラフ。数値は下の表を参照。"></div>
+        <div id="chart" class="chart" role="img" aria-label="日次売上と7日移動平均の折れ線グラフ"></div>
         <p class="chart-card__meta"><span>系列：売上、7日移動平均</span><span>出典：モックデータ</span></p>
       </section>
 
@@ -93,14 +99,13 @@
           <h2 id="category-heading" class="dads-heading__heading">カテゴリ別の売上（単位：円）</h2>
         </div>
         <p class="chart-card__meta">期間：2026-03-01 〜 2026-04-29（60日間）</p>
-        <div id="category-chart" class="chart" role="img" aria-label="カテゴリ別の売上を、売上の多い順に並べた横棒グラフ。数値は下の表を参照。"></div>
+        <div id="category-chart" class="chart" role="img" aria-label="カテゴリ別の売上を、売上の多い順に並べた横棒グラフ。各棒の右に数値を表示。"></div>
         <p class="chart-card__meta"><span>並び順：売上の多い順</span><span>出典：モックデータ</span></p>
       </section>
     </div>
-
-    <!-- Row 3: tables with the same data as the charts -->
+    <!-- Row 3: table -->
     <div class="row">
-      <div class="col-8">
+      <div class="col-12">
         <!-- component: disclosure -->
         <details class="dads-disclosure">
           <summary class="dads-disclosure__summary">
@@ -114,7 +119,7 @@
           <div class="dads-disclosure__content">
             <!-- component: table (with scroll-shadow) -->
             <dads-scroll-shadow>
-              <div class="dads-table">
+              <div class="dads-table table-full">
                 <table class="dads-table__table">
                   <thead>
                     <tr>
@@ -124,37 +129,6 @@
                     </tr>
                   </thead>
                   <tbody id="rows"></tbody>
-                </table>
-              </div>
-            </dads-scroll-shadow>
-          </div>
-        </details>
-      </div>
-
-      <div class="col-4">
-        <!-- component: disclosure -->
-        <details class="dads-disclosure">
-          <summary class="dads-disclosure__summary">
-            <svg class="dads-disclosure__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="11" fill="currentcolor"/>
-              <circle class="dads-disclosure__icon-circle" cx="12" cy="12" r="8" fill="currentcolor"/>
-              <path class="dads-disclosure__icon-triangle" d="M17 10H7L12 15L17 10Z" fill="Canvas"/>
-            </svg>
-            カテゴリ別売上のデータを表で見る
-          </summary>
-          <div class="dads-disclosure__content">
-            <!-- component: table (with scroll-shadow) -->
-            <dads-scroll-shadow>
-              <div class="dads-table">
-                <table class="dads-table__table">
-                  <thead>
-                    <tr>
-                      <th class="dads-table__col-header" scope="col">カテゴリ</th>
-                      <th class="dads-table__col-header" scope="col">売上（円）</th>
-                      <th class="dads-table__col-header" scope="col">構成比</th>
-                    </tr>
-                  </thead>
-                  <tbody id="category-rows"></tbody>
                 </table>
               </div>
             </dads-scroll-shadow>

@@ -39,6 +39,7 @@ try {
   setText("kpi-total", yen(period.total));
   setText("kpi-average", yen(period.daily_average));
   setText("kpi-change", percent(changeRate));
+  document.getElementById("kpi-delta").dataset.direction = changeRate >= 0 ? "up" : "down";
   setText("kpi-all-average", yen(all.daily_average));
 
   // Daily sales and the 7-day moving average. The two series differ by line type and marker
@@ -65,13 +66,14 @@ try {
       },
     ],
   });
+
+  // Daily sales table.
   fillRows(
     "rows",
     daily.map((row) => [row.date, yen(row.sales), yen(row.sales_ma7)]),
   );
 
   // Sales per category, largest first (the API returns them in that order).
-  const categoryTotal = byCategory.reduce((sum, row) => sum + row.sales, 0);
   const categoryChart = echarts.init(document.getElementById("category-chart"), "digital-agency");
   categoryChart.setOption({
     tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: yen },
@@ -87,14 +89,6 @@ try {
       },
     ],
   });
-  fillRows(
-    "category-rows",
-    byCategory.map((row) => [
-      row.category,
-      yen(row.sales),
-      `${((row.sales / categoryTotal) * 100).toFixed(1)}%`,
-    ]),
-  );
 
   window.addEventListener("resize", () => {
     dailyChart.resize();
