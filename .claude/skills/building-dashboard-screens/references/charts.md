@@ -41,7 +41,6 @@
 - 凡例はグラフに隣接させ、順序をグラフと対応させる。
 - 原点は、原則 0 にする。特に棒グラフ。
 - 期間、出典、更新日、定義を、近くに示す（グラフのカードの注記）。
-- グラフと同じデータを、表で併記する（`disclosure` の中の `table`）。
 
 ## グラフのカード
 
@@ -59,10 +58,11 @@
 
 ## KPI カード
 
-KPI カードはグラフの一種で、DADS のコンポーネントではない。
+DADS の `card` の作例「ダッシュボードのようなカード」（https://design.digital.go.jp/dads/components/card/example/）に合わせる。DADS はマークアップと CSS を公開していないので、`app.css` の `.kpi-card` を使う。
 
-- マークアップは HTML に書く：`<dl class="kpi-card col-4">` に、`<dt class="kpi-card__label">`（数値の対象と基準）、`<dd class="kpi-card__value">`（数値と単位）、必要なら `<dd class="kpi-card__note">`（比較の基準）。直前に `<!-- chart: KPI card -->` を書く。
-- 数値の部分は `<span id="...">` にして、JS が `textContent` で数値だけを入れる。説明は HTML に書く。
+- 構成は、タイトル、数値と単位、必要なら変化（矢印と比較の基準）。進捗バー、説明、チップ、更新時期は、データがある時だけ足す。
+- マークアップは見本の `app/static/dashboards/example/ec.html` の通りに HTML に書く。直前に `<!-- component: card -->` を書く。
+- 数値の部分は `<span id="...">` にして、JS が `textContent` で数値だけを入れる。変化の矢印の向きは、`data-direction="up|down"` で決める。
 - 横に並べる時は `.row` の中に `.col-4` を 3 つ置く。1 行目に置く。
 
 ## ECharts の実装

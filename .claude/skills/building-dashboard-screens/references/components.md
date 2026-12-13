@@ -9,8 +9,8 @@ DADS: https://design.digital.go.jp/dads/
 | ページ、セクションの見出し | `heading` |
 | 現在位置 | `breadcrumb` |
 | 画面全体の定義、補足（グラフの注記は除く） | `description-list` |
-| 補足、グラフのデータ表 | `disclosure` の中に `table` |
-| 表（横スクロールの影） | `table` と `dads-scroll-shadow` |
+| 補足の折りたたみ | `disclosure` |
+| 表（横スクロールの影） | `table` と `dads-scroll-shadow`。全幅にするには `.dads-table` に `table-full` を付ける |
 | 選択（区分） | `select` |
 | 日付、期間 | `date-picker`、`calendar` |
 | 操作 | `button` |
@@ -21,7 +21,7 @@ DADS: https://design.digital.go.jp/dads/
 
 表にない用途は、`node_modules/dads-html/src/components/` のディレクトリ一覧を確認する。
 
-KPI カードは DADS のコンポーネントではない。[charts.md](charts.md) の「KPI カード」に従う。
+数値を見せるカード（KPI）は、`card` の作例「ダッシュボードのようなカード」。コードは公開されていない。[charts.md](charts.md) の「KPI カード」に従う。
 
 ## 実ファイルの場所
 
