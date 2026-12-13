@@ -62,12 +62,11 @@ description: デジタル庁のダッシュボードの指針と DADS に従っ�
 
 1. 使うコンポーネントの実ファイルを読む：`node_modules/dads-html/src/components/<名前>/`。`node_modules` がなければ `mise run vendor` を実行する。
 2. 実ファイルのマークアップを、そのまま写す。記憶で書かない。
-3. 次は写さない：外部 URL（Google Fonts、unpkg）、`style="..."` 属性。
-4. `<head>` で、使うコンポーネントの CSS と JS だけを読み込む：`/vendor/dads/components/<名前>/<名前>.css`。
-5. 使ったコンポーネントの直前に、`<!-- component: 名前 -->` を書く。
-6. ページの枠と間隔は `app/static/css/app.css` に書く。DADS のスタイルは、上書きしない。
-7. グラフ（KPI カードを含む）の JS は `app/static/js/dashboards/<画面>.js` に、素の ES モジュールで書く。API は数値を返し、画面が表示する。説明は HTML に書く。書き方は [references/charts.md](references/charts.md)、色は [references/colors.md](references/colors.md) に従う。
-8. プロジェクトの制約は [references/constraints.md](references/constraints.md) に従う。
+3. `<head>` で、使うコンポーネントの CSS と JS だけを読み込む：`/vendor/dads/components/<名前>/<名前>.css`。
+4. 使ったコンポーネントの直前に、`<!-- component: 名前 -->` を書く。
+5. ページの枠と間隔は `app/static/css/app.css` に書く。DADS のスタイルは、上書きしない。
+6. グラフ（KPI カードを含む）の JS は `app/static/js/dashboards/<画面>.js` に、素の ES モジュールで書く。API は数値を返し、画面が表示する。説明は HTML に書く。書き方は [references/charts.md](references/charts.md)、色は [references/colors.md](references/colors.md) に従う。
+7. プロジェクトの制約は [references/constraints.md](references/constraints.md) に従う。
 
 ### 6. 確認する
 
