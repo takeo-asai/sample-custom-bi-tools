@@ -24,7 +24,7 @@
 
 ## 散布図とヒートマップ
 
-ガイドブックの章にはなく、このプロジェクトで決めた方針。見本: `app/static/dashboards/ec-pattern.html`、`app/static/js/dashboards/ec-pattern.js`。
+ガイドブックの章にはなく、このプロジェクトで決めた方針。見本: `app/static/dashboards/example/ec-pattern.html`、`app/static/js/dashboards/example/ec-pattern.js`。
 
 - **散布図:**
   - 2 つの数量の関係を見る時に使う。時間の変化は、折れ線。
@@ -40,7 +40,7 @@
 
 ## ウォーターフォールとファネル
 
-ガイドブックの章にはなく、このプロジェクトで決めた方針。見本: `app/static/dashboards/ec-driver.html`、`app/static/js/dashboards/ec-driver.js`。
+ガイドブックの章にはなく、このプロジェクトで決めた方針。見本: `app/static/dashboards/example/ec-driver.html`、`app/static/js/dashboards/example/ec-driver.js`。
 
 - **ウォーターフォール:**
   - 前期からの増減を、要因（カテゴリなど）に分けて見る時に使う。増減の大きい順に並べ、最後に合計の棒を置く。
