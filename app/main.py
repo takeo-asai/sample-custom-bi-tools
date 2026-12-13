@@ -3,7 +3,8 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import dashboards, ec
+from . import dashboards
+from .example import ec
 from .security import require_iap, security_headers
 
 STATIC_DIR = Path(__file__).parent / "static"

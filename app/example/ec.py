@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/ec")
+router = APIRouter(prefix="/example/ec")
 
 
 def mock_daily_sales() -> pd.DataFrame:

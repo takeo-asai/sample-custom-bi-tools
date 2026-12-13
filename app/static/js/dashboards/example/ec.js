@@ -3,7 +3,7 @@ import * as echarts from "/vendor/echarts/echarts.esm.min.mjs";
 const yen = (value) => (value == null ? "" : value.toLocaleString("ja-JP"));
 
 try {
-  const response = await fetch("/api/ec/daily");
+  const response = await fetch("/api/example/ec/daily");
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const rows = await response.json();
 
