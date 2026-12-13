@@ -1,10 +1,31 @@
 [tools]
 gcloud = "latest"
 hk = "latest"
-python = "3.14"
+node = "lts"
+python = "3.13"
 ruff = "latest"
 shellcheck = "latest"
 taplo = "latest"
+uv = "latest"
+
+[tasks.vendor]
+description = "Install npm packages and copy browser-ready files into app/static/vendor"
+run = "npm ci --ignore-scripts && scripts/vendor.sh"
+
+[tasks.dev]
+description = "Run the app locally (IAP verification disabled)"
+depends = ["vendor"]
+env = { AUTH_DISABLED = "1" }
+run = "uv run uvicorn app.main:app --reload"
+
+[tasks."container:build"]
+description = "Build the image with Apple container"
+run = "container build -t sample-custom-bi-tools ."
+
+[tasks."container:run"]
+description = "Run the image on :8080 (IAP verification disabled)"
+depends = ["container:build"]
+run = "container run --rm -p 8080:8080 -e AUTH_DISABLED=1 sample-custom-bi-tools"
 
 [tasks.hooks]
 description = "List Claude Code hooks in .claude/hooks"
