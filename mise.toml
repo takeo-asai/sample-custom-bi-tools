@@ -1,6 +1,10 @@
 [tools]
 gcloud = "latest"
+hk = "latest"
 python = "3.14"
+ruff = "latest"
+shellcheck = "latest"
+taplo = "latest"
 
 [tasks.hooks]
 description = "List Claude Code hooks in .claude/hooks"
