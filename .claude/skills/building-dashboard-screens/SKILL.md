@@ -56,7 +56,7 @@ description: デジタル庁のダッシュボードの指針と DADS に従っ�
 
 ### 4. レイアウトを決める
 
-[references/layout.md](references/layout.md) の設計の原則とグリッドに従う。全体から詳細へ、上から下、左から右に並べる。KPI を上に置く。
+[references/layout.md](references/layout.md) の設計の原則、配置、グリッドに従う。
 
 ### 5. 実装する
 
@@ -66,7 +66,7 @@ description: デジタル庁のダッシュボードの指針と DADS に従っ�
 4. `<head>` で、使うコンポーネントの CSS と JS だけを読み込む：`/vendor/dads/components/<名前>/<名前>.css`。
 5. 使ったコンポーネントの直前に、`<!-- component: 名前 -->` を書く。
 6. ページの枠と間隔は `app/static/css/app.css` に書く。DADS のスタイルは、上書きしない。
-7. グラフは `app/static/js/dashboards/<画面>.js` に、素の ES モジュールで書く。表現は [references/charts.md](references/charts.md)、色は [references/colors.md](references/colors.md) に従う。
+7. グラフ（KPI カードを含む）の JS は `app/static/js/dashboards/<画面>.js` に、素の ES モジュールで書く。API は数値を返し、画面が表示する。説明は HTML に書く。書き方は [references/charts.md](references/charts.md)、色は [references/colors.md](references/colors.md) に従う。
 8. プロジェクトの制約は [references/constraints.md](references/constraints.md) に従う。
 
 ### 6. 確認する

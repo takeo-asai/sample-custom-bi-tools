@@ -6,15 +6,13 @@
 - CSP は固い：`script-src 'self'`、`style-src 'self'`。HTML の次のものは動かない。
   - インラインの `<script>`、`<style>`。
   - `onclick=` などのイベント属性。
-- `style="..."` の属性だけは許可されている（`dads-scroll-shadow` のため）。自分では書かない。
-- CSSOM（`element.style.x = ...`）は使える。
+- `style="..."` の属性は書かない（許可されているのは `dads-scroll-shadow` のため）。
 - HTML は静的ファイル。サーバーでデータを埋め込まない。
 - データは `fetch("/api/...")` で取得する。DOM には `textContent` と `createElement` を使い、`innerHTML` にデータを入れない。
 
 ## Custom Element
 
-- 使うのは、DADS が提供するものだけ（`dads-scroll-shadow`、`dads-tab`、`dads-date-picker`、`dads-calendar` など）。
-- ECharts を包む要素は作らない。
+DADS が提供するものだけ使う。ECharts を包む要素は作らない。
 
 ## 取得失敗
 

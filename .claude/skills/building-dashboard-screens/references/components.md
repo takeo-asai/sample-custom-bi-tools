@@ -8,7 +8,7 @@ DADS: https://design.digital.go.jp/dads/
 |---|---|
 | ページ、セクションの見出し | `heading` |
 | 現在位置 | `breadcrumb` |
-| 期間、出典、定義 | `description-list` |
+| 画面全体の定義、補足（グラフの注記は除く） | `description-list` |
 | 補足、グラフのデータ表 | `disclosure` の中に `table` |
 | 表（横スクロールの影） | `table` と `dads-scroll-shadow` |
 | 選択（区分） | `select` |
@@ -21,10 +21,12 @@ DADS: https://design.digital.go.jp/dads/
 
 表にない用途は、`node_modules/dads-html/src/components/` のディレクトリ一覧を確認する。
 
+KPI カードは DADS のコンポーネントではない。[charts.md](charts.md) の「KPI カード」に従う。
+
 ## 実ファイルの場所
 
-- 元: `node_modules/dads-html/src/components/<名前>/`。サンプルの `*.html`、`<名前>.css`、必要なら `*.js` がある。
-- 配信用: `app/static/vendor/dads/components/<名前>/`。`mise run vendor` で作られる。`.gitignore` の対象。
+- 元: `node_modules/dads-html/src/components/<名前>/`
+- 配信用: `app/static/vendor/dads/components/<名前>/`（`mise run vendor` で作られる）
 
 ## 依存があるもの
 

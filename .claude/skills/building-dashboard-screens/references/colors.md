@@ -4,6 +4,13 @@
 
 ここにない色（Light Blue、Cyan、Green、Orange、Red のパレット）は、出典のページを確認する。
 
+## テーマの適用
+
+グラフの色と書式は、デジタル庁の Power BI テーマ（Blue）に合わせた ECharts のテーマ `digital-agency`（`app/static/js/lib/chart-theme.js`）が決める。参照元: https://github.com/digital-go-jp/policy-dashboard-assets 。
+
+- 系列の色の順序: `#0017C1`、`#3460FB`、`#7096F8`、`#C5D7FB`。
+- Blue 400（`#7096F8`）以下は、背景に対して 3:1 を下回る。線と棒には、最初の 2 色を使う。
+
 ## 基本のパレット（Blue）
 
 | 役割 | 色 |
@@ -11,8 +18,6 @@
 | 主要データ（Primary） | Blue 900 `#0017C1`、Blue 600 `#3460FB`、Blue 400 `#7096F8`、Blue 200 `#C5D7FB` |
 | 強調、複数系列の区別（Secondary） | Yellow 800 `#A58000`、Yellow 600 `#D2A400`、Yellow 400 `#FFC700` |
 | 比較対象など控えめなもの（Neutral） | Solid Gray 800 `#333333`、600 `#666666`、536 `#767676`、400 `#999999`、200 `#CCCCCC` |
-
-役割の割り当ては、出典のページの並びからの判断。
 
 ## セマンティック
 

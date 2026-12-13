@@ -2,12 +2,7 @@
 
 出典: ダッシュボードデザインの実践ガイドブック https://www.digital.go.jp/resources/dashboard-guidebook
 
-## 目次
-
-- グラフの選び方
-- 2 軸グラフ
-- 表現の決まり
-- ECharts の実装
+実装の見本: `app/static/dashboards/example/ec.html`、`app/static/js/dashboards/example/ec.js`
 
 ## グラフの選び方
 
@@ -17,7 +12,7 @@
 | 数量の比較 | 棒（集合、積み上げ） | 原点は 0。並び順に意味を持たせる（大小順、更新日順など）。 |
 | 数量と構成比の時間変化 | 面（積み上げ） | 構成比だけなら 100% 積み上げ。系列が多い、時間変化がない場合は棒。 |
 | 構成比 | 円、ドーナツ | 全体の総量が明らかな場合に限る。数値を併記する。それ以外は棒。 |
-| 単一の重要な値 | 指標（数値） | 前期比などの比較を添える。 |
+| 単一の重要な値 | 指標（KPI カード） | 前期比などの比較を添える。 |
 | 正確な値、荒い粒度の一覧 | 表 | |
 | 2 つの指標を同じ時間軸で見る | 2 軸グラフ | 次の節の条件に従う。 |
 
@@ -35,24 +30,48 @@
   - 棒と折れ線の組み合わせでは、棒を左軸（0 基準）、折れ線を右軸にする。
   - 2 つの折れ線の交点を、意味のあるものとして読ませない。
   - 軸の範囲を恣意的に動かさない。
+- 実装は `yAxis` を 2 つ置き、系列の `yAxisIndex` で対応させる。
 
 ## 表現の決まり
 
-- 全体の指標と、詳細のグラフの両方を置く。
 - 不要な要素（グリッド線、枠）は消す。3D、影、無関係な画像は使わない。
 - 色の数を絞る（1〜5 色程度）。色は [colors.md](colors.md) から選ぶ。
 - 色だけで分類を識別しない。マーカーの形、線の種類、模様も変える。
 - タイトルは簡潔にし、グラフの内容と単位を入れる（例：「日次売上の推移（単位：円）」）。
 - 凡例はグラフに隣接させ、順序をグラフと対応させる。
 - 原点は、原則 0 にする。特に棒グラフ。
-- 期間、出典、更新日、定義を、近くに示す（`description-list`）。
+- 期間、出典、更新日、定義を、近くに示す（グラフのカードの注記）。
 - グラフと同じデータを、表で併記する（`disclosure` の中の `table`）。
+
+## グラフのカード
+
+グラフの見出し、注記、グラフを、1 つのカードにまとめる。注記は、グラフより目立たせない。
+
+`<section class="chart-card col-8">`（`.col-4`、`.col-8`、`.col-12` から選ぶ）の中に、次の順に置く。
+
+1. 見出し（`heading` の `data-size="18"`、単位つき）。
+2. 上の注記: `<p class="chart-card__meta">期間：…</p>`。
+3. グラフのコンテナ。
+4. 下の注記: `<p class="chart-card__meta"><span>系列：…</span><span>出典：…</span></p>`。系列（または並び順）と出典を置く。
+
+- 注記には `.chart-card__meta` を使う。DADS の `description-list` は使わない。
+- 同じ行のカードは、注記の行数を揃える。見出しは 1 行に収める。
+
+## KPI カード
+
+KPI カードはグラフの一種で、DADS のコンポーネントではない。
+
+- マークアップは HTML に書く：`<dl class="kpi-card col-4">` に、`<dt class="kpi-card__label">`（数値の対象と基準）、`<dd class="kpi-card__value">`（数値と単位）、必要なら `<dd class="kpi-card__note">`（比較の基準）。直前に `<!-- chart: KPI card -->` を書く。
+- 数値の部分は `<span id="...">` にして、JS が `textContent` で数値だけを入れる。説明は HTML に書く。
+- 横に並べる時は `.row` の中に `.col-4` を 3 つ置く。1 行目に置く。
 
 ## ECharts の実装
 
-- コンテナは `<div id="..." role="img" aria-label="日本語の説明">`。
-- ECharts が生成する英語の `aria-label` が、HTML の日本語のラベルを上書きしないように、`aria: { enabled: true, label: { enabled: false } }` にする。
-- 2 軸は、`yAxis` を 2 つ置き、系列の `yAxisIndex` で対応させる。
+- コンテナは `<div id="..." class="chart" role="img" aria-label="日本語の説明">`。
+- `import * as echarts from "/vendor/echarts/echarts.esm.min.mjs"` と `import "/js/lib/chart-theme.js"`（テーマ `digital-agency` を登録する）を読み込む。
+- ECharts の標準の API を使う：`echarts.init(要素, "digital-agency")`、`chart.setOption(option)`、`window` の `resize` で `chart.resize()`。
+- option には、テーマと違う指定だけを書く。色は系列に指定しない。1〜2 系列を基本にする。
+- 2 つの系列は、線の種類（`lineStyle: { type: "dashed" }`）とマーカーの形（`symbol: "rect"`）も変える。
+- 凡例を出す時は `legend: {}` と `grid: { bottom: 48 }`。
+- 軸のタイトルは出さない。単位は、HTML の見出しに書く。
 - 数値は `toLocaleString("ja-JP")` で整形する。
-- 初期化は `echarts.init(要素)`。`window` の `resize` で `chart.resize()` を呼ぶ。
-- 実装の見本: `app/static/js/dashboards/example/ec.js`。
