@@ -1,3 +1,7 @@
 [tools]
 gcloud = "latest"
 python = "3.14"
+
+[tasks.hooks]
+description = "List Claude Code hooks in .claude/hooks"
+run = ".claude/hooks/list-hooks.py"
