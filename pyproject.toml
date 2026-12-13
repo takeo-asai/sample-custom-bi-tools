@@ -5,6 +5,7 @@ requires-python = "==3.13.*"
 dependencies = [
   "fastapi",
   "google-auth",
+  "pandas>=3.1.2",
   "requests",
   "uvicorn",
 ]

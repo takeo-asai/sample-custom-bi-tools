@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import dashboards
+from . import dashboards, ec
 from .security import require_iap, security_headers
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -14,6 +14,7 @@ app.middleware("http")(security_headers)
 # Endpoints under /api return JSON only and require a verified IAP identity.
 api = APIRouter(prefix="/api", dependencies=[Depends(require_iap)])
 api.include_router(dashboards.router)
+api.include_router(ec.router)
 app.include_router(api)
 
 # Static files (HTML/JS/CSS) are served as they are. Mounted last so /api wins.
