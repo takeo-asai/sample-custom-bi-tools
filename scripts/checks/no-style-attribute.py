@@ -1,6 +1,7 @@
 """style 属性がないことを確認する。
 
-CSP の style-src 'self' で、style 属性は動かない。スタイルは app.css に書く。
+スタイルは app.css に書く。style 属性は、DADS の日付ピッカーのポップオーバー（data-js-calendar-popover、
+最初に閉じておく display: none）だけ許す。CSP は style-src-attr 'unsafe-inline' でこれを通す。
 使い方: python scripts/checks/no-style-attribute.py ファイル...
 問題があれば「ファイル:行: 説明」を出力して、終了コード 1 で終わる。
 """
@@ -20,7 +21,8 @@ class Check(HTMLParser):
         self.problems.append(f"{self.path}:{line or self.getpos()[0]}: {message}")
 
     def handle_starttag(self, tag, attrs):
-        if any(name == "style" for name, _ in attrs):
+        names = {name for name, _ in attrs}
+        if "style" in names and "data-js-calendar-popover" not in names:
             self.problem(f"<{tag}> に style 属性がある。app.css に書く")
 
 

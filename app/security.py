@@ -14,7 +14,8 @@ CSP = (
     "default-src 'self'; "
     "script-src 'self'; "
     "style-src 'self'; "
-    # dads-scroll-shadow inserts HTML containing style="..." attributes.
+    # dads-scroll-shadow inserts HTML containing style="..." attributes, and the DADS date picker
+    # has a style="display: none;" attribute on its calendar popover.
     # Only style attributes are allowed inline; <style> elements and scripts stay blocked.
     "style-src-attr 'unsafe-inline'; "
     "img-src 'self'; "

@@ -8,7 +8,7 @@
  * DADS gives no numbers for the page margin or a maximum width; 24px and 70rem are our choices.
  *
  * Screens do not need to change this file. Put side-by-side blocks in a .row and give
- * each block a column span (.col-4, .col-8); a chart container takes the .chart class.
+ * each block a column span (.col-3, .col-4, .col-8, .col-9); a chart container takes the .chart class.
  */
 :root {
   --space-1: 0.5rem;
@@ -49,6 +49,10 @@ main {
     grid-column: 1 / -1;
   }
 
+  .col-3 {
+    grid-column: span 3;
+  }
+
   .col-4 {
     grid-column: span 4;
   }
@@ -57,9 +61,18 @@ main {
     grid-column: span 8;
   }
 
+  .col-9 {
+    grid-column: span 9;
+  }
+
   .col-12 {
     grid-column: span 12;
   }
+}
+
+/* A row whose blocks are centered on the same line, like a heading and a button. */
+.row--center {
+  align-items: center;
 }
 
 section > * + * {
@@ -167,4 +180,9 @@ dads-scroll-shadow {
 .table-full,
 .table-full .dads-table__table {
   width: 100%;
+}
+
+/* Filters in a .row: do not stretch to the tallest one, so that the labels line up at the top. */
+.row > .dads-form-control-label {
+  align-self: start;
 }
