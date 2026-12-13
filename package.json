@@ -1,0 +1,11 @@
+{
+  "name": "sample-custom-bi-tools-frontend",
+  "private": true,
+  "description": "Frontend assets copied into app/static/vendor at image build time. No bundling.",
+  "dependencies": {
+    "@fontsource/noto-sans-jp": "5.3.2",
+    "@fontsource/noto-sans-mono": "5.3.1",
+    "dads-html": "github:digital-go-jp/design-system-example-components-html#65cf9bb6dfd1e0df0a974f7b32e7f89b87bc0645",
+    "echarts": "6.1.0"
+  }
+}
