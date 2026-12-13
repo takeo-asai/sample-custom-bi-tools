@@ -1,0 +1,7 @@
+.git
+.claude
+.venv
+node_modules
+app/static/vendor
+**/__pycache__
+.ruff_cache
