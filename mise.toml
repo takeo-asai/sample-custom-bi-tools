@@ -1,5 +1,6 @@
 [tools]
 gcloud = "latest"
+biome = "latest"
 hk = "latest"
 node = "lts"
 python = "3.13"
