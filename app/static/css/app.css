@@ -1,12 +1,55 @@
+/*
+ * Layout follows the DADS layout and spacing guidance:
+ * - 12 columns on desktop (768px and wider), 1 column below.
+ * - Gutter is 2x the body font size (16px).
+ * - Column width is a whole multiple of the font size: with a 32px gutter,
+ *   12 columns of 64px (4x16px) give 12 * 64 + 11 * 32 = 1120px = 70rem.
+ * - Spacing scale from an 8px unit: 8px, 24px (3x), 64px (8x).
+ * DADS gives no numbers for the page margin or a maximum width; 24px and 70rem are our choices.
+ */
+:root {
+  --space-1: 0.5rem;
+  --space-3: 1.5rem;
+  --space-8: 4rem;
+  --gutter: 2rem;
+  --page-margin: var(--space-3);
+  --content-width: 70rem;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--space-3);
+  box-sizing: content-box;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-3) var(--page-margin);
+}
+
+@media (min-width: 768px) {
+  main {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  main > * {
+    grid-column: 1 / -1;
+  }
+}
+
+section > * + * {
+  margin-top: var(--space-3);
+}
+
+[hidden] {
+  display: none !important;
+}
+
 #chart {
-  width: 480px;
-  height: 240px;
+  width: 100%;
+  height: 320px;
 }
 
 dads-scroll-shadow {
   --scroll-shadow-padding: 1rem;
-}
-
-.wide-table {
-  min-width: 40rem;
 }
