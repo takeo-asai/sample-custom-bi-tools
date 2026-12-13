@@ -1,39 +1,49 @@
 <!doctype html>
 <html lang="ja">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ダッシュボード一覧</title>
-  <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/400.css">
-  <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/700.css">
-  <link rel="stylesheet" href="/vendor/dads/global.css">
-  <link rel="stylesheet" href="/vendor/dads/components/heading/heading.css">
-  <link rel="stylesheet" href="/vendor/dads/components/link/link.css">
-  <link rel="stylesheet" href="/vendor/dads/components/list/list.css">
-  <link rel="stylesheet" href="/vendor/dads/components/notification-banner/notification-banner.css">
-  <link rel="stylesheet" href="/css/app.css">
-  <script type="module" src="/js/index.js"></script>
-</head>
-<body>
-  <main>
-    <!-- component: heading -->
-    <div class="dads-heading" data-size="36" data-rule="6">
-      <h1 class="dads-heading__heading">ダッシュボード一覧</h1>
-    </div>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ダッシュボード一覧</title>
+    <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/400.css">
+    <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/700.css">
+    <link rel="stylesheet" href="/vendor/dads/global.css">
+    <link rel="stylesheet" href="/vendor/dads/components/heading/heading.css">
+    <link rel="stylesheet" href="/vendor/dads/components/link/link.css">
+    <link rel="stylesheet" href="/vendor/dads/components/list/list.css">
+    <link rel="stylesheet" href="/vendor/dads/components/notification-banner/notification-banner.css">
+    <link rel="stylesheet" href="/css/app.css">
+    <script type="module" src="/js/index.js"></script>
+  </head>
+  <body>
+    <main>
+      <!-- component: heading -->
+      <div class="dads-heading" data-size="36" data-rule="6">
+        <h1 class="dads-heading__heading">ダッシュボード一覧</h1>
+      </div>
 
-    <!-- component: notification-banner (error) -->
-    <div id="error"class="dads-notification-banner" data-style="standard" data-type="error" role="alert" hidden>
-      <h2 class="dads-notification-banner__heading">
-        <svg class="dads-notification-banner__icon" width="24" height="24" viewBox="0 0 24 24" role="img" aria-label="エラー">
-          <path d="M8.25 21 3 15.75v-7.5L8.25 3h7.5L21 8.25v7.5L15.75 21h-7.5Z" fill="currentcolor"/>
-          <path d="m12 13.4-2.85 2.85-1.4-1.4L10.6 12 7.75 9.15l1.4-1.4L12 10.6l2.85-2.85 1.4 1.4L13.4 12l2.85 2.85-1.4 1.4L12 13.4Z" fill="Canvas"/>
-        </svg>
-        <span class="dads-notification-banner__heading-text">一覧を取得できませんでした</span>
-      </h2>
-    </div>
+      <!-- component: notification-banner (error) -->
+      <div id="error" class="dads-notification-banner" data-style="standard" data-type="error" role="alert" hidden>
+        <h2 class="dads-notification-banner__heading">
+          <svg
+            class="dads-notification-banner__icon"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            role="img"
+            aria-label="エラー"
+          >
+            <path d="M8.25 21 3 15.75v-7.5L8.25 3h7.5L21 8.25v7.5L15.75 21h-7.5Z" fill="currentcolor" />
+            <path
+              d="m12 13.4-2.85 2.85-1.4-1.4L10.6 12 7.75 9.15l1.4-1.4L12 10.6l2.85-2.85 1.4 1.4L13.4 12l2.85 2.85-1.4 1.4L12 13.4Z"
+              fill="Canvas"
+            />
+          </svg>
+          <span class="dads-notification-banner__heading-text">一覧を取得できませんでした</span>
+        </h2>
+      </div>
 
-    <!-- component: list (items are link, added by js/index.js) -->
-    <ul class="dads-list" id="dashboards" data-spacing="4"></ul>
-  </main>
-</body>
+      <!-- component: list (items are link, added by js/index.js) -->
+      <ul class="dads-list" id="dashboards" data-spacing="4"></ul>
+    </main>
+  </body>
 </html>

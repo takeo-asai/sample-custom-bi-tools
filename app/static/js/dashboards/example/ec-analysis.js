@@ -73,9 +73,24 @@ const render = async (days) => {
   const salesChange = rateChange(summary.sales);
   const ordersChange = rateChange(summary.orders);
   const cvrDiff = (summary.cvr.current - summary.cvr.previous) * 100;
-  setKpi("sales", number(summary.sales.current), signed(salesChange, `${percent(salesChange)}%`), salesChange >= 0 ? "up" : "down");
-  setKpi("orders", number(summary.orders.current), signed(ordersChange, `${percent(ordersChange)}%`), ordersChange >= 0 ? "up" : "down");
-  setKpi("cvr", percent(summary.cvr.current, 2), signed(cvrDiff, `${cvrDiff.toFixed(2)}pt`), cvrDiff >= 0 ? "up" : "down");
+  setKpi(
+    "sales",
+    number(summary.sales.current),
+    signed(salesChange, `${percent(salesChange)}%`),
+    salesChange >= 0 ? "up" : "down",
+  );
+  setKpi(
+    "orders",
+    number(summary.orders.current),
+    signed(ordersChange, `${percent(ordersChange)}%`),
+    ordersChange >= 0 ? "up" : "down",
+  );
+  setKpi(
+    "cvr",
+    percent(summary.cvr.current, 2),
+    signed(cvrDiff, `${cvrDiff.toFixed(2)}pt`),
+    cvrDiff >= 0 ? "up" : "down",
+  );
 
   // Stacked area: daily sales per category. The boundary lines differ in line type, not only in color.
   const categories = Object.keys(daily[0].sales);
