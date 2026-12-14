@@ -19,17 +19,45 @@ import pytest
 
 ROOT = Path(os.environ.get("E2E_ROOT", Path(__file__).resolve().parents[2]))
 OUT = Path(os.environ.get("E2E_OUT", "e2e-report/after")).resolve()
+HOLD = 2  # seconds the result stays on screen at the end of a step
 
-# Reads the chart canvases: the same drawing gives the same fingerprint, so a change shows.
+# Hashes what each chart is told to draw (its data, colors and labels), not the pixels:
+# the pixels of the axis text differ a little from run to run even when nothing changed.
 CHART_FINGERPRINTS = """
 async () => {
+  const echarts = await import("/vendor/echarts/echarts.esm.min.mjs");
   const out = {};
   for (const element of document.querySelectorAll(".chart")) {
-    const canvas = element.querySelector("canvas");
-    if (!canvas) continue;
-    const data = new TextEncoder().encode(canvas.toDataURL());
+    const chart = echarts.getInstanceByDom(element);
+    if (!chart) continue;
+    const data = new TextEncoder().encode(JSON.stringify(chart.getOption() ?? null));
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", data));
     out[element.id] = [...hash.slice(0, 6)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return out;
+}
+"""
+
+# The charts' pixels. Only used to know when the drawing has stopped moving.
+CHART_PIXELS = """
+async () => {
+  const out = [];
+  for (const canvas of document.querySelectorAll(".chart canvas")) {
+    const data = new TextEncoder().encode(canvas.toDataURL());
+    out.push([...new Uint8Array(await crypto.subtle.digest("SHA-256", data)).slice(0, 4)].join(""));
+  }
+  return out;
+}
+"""
+
+# The same charts' settings as text, so that the report can say what changed.
+CHART_OPTIONS = """
+async () => {
+  const echarts = await import("/vendor/echarts/echarts.esm.min.mjs");
+  const out = {};
+  for (const element of document.querySelectorAll(".chart")) {
+    const chart = echarts.getInstanceByDom(element);
+    if (chart) out[element.id] = JSON.stringify(chart.getOption() ?? null);
   }
   return out;
 }
@@ -43,6 +71,7 @@ OVERLAY = """
   const css = (element, rules) => Object.assign(element.style, rules);
   const layer = (rules) => {
     const element = document.createElement("div");
+    element.dataset.e2e = "";  // lets the screenshot hide what is drawn for the video
     css(element, { position: "fixed", zIndex: 2147483647, pointerEvents: "none", ...rules });
     document.documentElement.append(element);
     return element;
@@ -61,6 +90,11 @@ OVERLAY = """
   document.addEventListener("mousedown", (event) => ripple(event.clientX, event.clientY), true);
   let caption = null;
   window.__e2e = {
+    hide(hidden) {
+      for (const element of document.querySelectorAll("[data-e2e]")) {
+        element.style.visibility = hidden ? "hidden" : "visible";
+      }
+    },
     ripple,
     mark(rect) {
       const frame = layer({ left: rect.x - 4 + "px", top: rect.y - 4 + "px", width: rect.width + 8 + "px", height: rect.height + 8 + "px", border: "3px solid " + RED, borderRadius: "6px" });
@@ -136,12 +170,15 @@ class Screen:
         self.page.wait_for_load_state("networkidle")
         last = None
         for _ in range(50):
-            now = self.page.evaluate(CHART_FINGERPRINTS)
+            now = (
+                self.page.evaluate(CHART_FINGERPRINTS),
+                self.page.evaluate(CHART_PIXELS),
+            )
             if now == last:
-                return now
+                return now[0]
             last = now
             self.page.wait_for_timeout(200)
-        return last
+        return last[0]
 
     def _point(self, target, note):
         """Glide the pointer to the target, frame it and say what is done."""
@@ -179,19 +216,30 @@ class Screen:
     def snap(self, label):
         """Record the visible text and the charts at this point. Returns the record."""
         charts = self.settle()
+        options = {
+            name: json.loads(text)
+            for name, text in self.page.evaluate(CHART_OPTIONS).items()
+        }
+        # The whole page as the user sees it, without what is drawn on top for the video.
+        self.page.evaluate("__e2e.hide(true)")
+        picture = self.page.screenshot(full_page=True, animations="disabled")
+        self.page.evaluate("__e2e.hide(false)")
         now = time.monotonic() - self.started
         text = [
             line for line in self.page.inner_text("main").splitlines() if line.strip()
         ]
-        # The step is the span of the video since the last one, plus a moment to see the result.
+        # Hold the result on screen, so that a viewer can see it before the clip ends.
+        self.page.wait_for_timeout(HOLD * 1000)
         step = {
             "label": label,
             "text": text,
             "charts": charts,
+            "options": options,
+            "picture": hashlib.sha256(picture).hexdigest()[:12],
             "start": round(self.last, 2),
-            "end": round(now + 0.8, 2),
+            "end": round(now + HOLD, 2),
         }
-        self.last = now
+        self.last = time.monotonic() - self.started
         self.steps.append(step)
         return step
 

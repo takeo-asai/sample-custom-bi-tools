@@ -74,26 +74,93 @@ def load(out):
     return {record["id"]: record for record in records}
 
 
+def compare_text(old, new):
+    """The changed lines. Lines that changed one to one are paired as old -> new."""
+    out = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(
+        None, old, new, autojunk=False
+    ).get_opcodes():
+        if tag == "equal":
+            continue
+        if tag == "replace" and i2 - i1 == j2 - j1:
+            out += [("change", old[i1 + k], new[j1 + k]) for k in range(i2 - i1)]
+        else:
+            out += [("remove", line, None) for line in old[i1:i2]]
+            out += [("add", None, line) for line in new[j1:j2]]
+    return out
+
+
+def leaves(a, b, path=()):
+    """Every place where two chart settings differ, as (path, old, new)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in sorted(a.keys() | b.keys()):
+            yield from leaves(a.get(key), b.get(key), (*path, key))
+    elif isinstance(a, list) and isinstance(b, list):
+        for i in range(max(len(a), len(b))):
+            yield from leaves(
+                a[i] if i < len(a) else None, b[i] if i < len(b) else None, (*path, i)
+            )
+    elif a != b:
+        yield path, a, b
+
+
+KEYS = {
+    "data": "データ",
+    "color": "色",
+    "name": "名前",
+    "text": "文字",
+    "series": "系列",
+}
+
+
+def where(path):
+    text = ""
+    for part in path:
+        text += f"[{part}]" if isinstance(part, int) else f".{KEYS.get(part, part)}"
+    return text.lstrip(".")
+
+
+def short(value):
+    text = json.dumps(value, ensure_ascii=False)
+    return text if len(text) <= 40 else text[:39] + "…"
+
+
+def compare_chart(old, new, limit=6):
+    """What changed in one chart's settings, as short sentences."""
+    groups = {}
+    for path, a, b in leaves(old, new):
+        # All the points under one "data" are counted together.
+        cut = path.index("data") + 1 if "data" in path else len(path)
+        groups.setdefault(path[:cut], []).append((path, a, b))
+    notes = []
+    for key, items in groups.items():
+        _, a, b = items[0]
+        if "data" in key:
+            notes.append(
+                f"{where(key)}: {len(items)} か所が変わった（例: {short(a)} → {short(b)}）"
+            )
+        else:
+            notes.append(f"{where(key)}: {short(a)} → {short(b)}")
+    if len(notes) > limit:
+        notes = [*notes[:limit], f"ほか {len(notes) - limit} 件"]
+    return notes
+
+
 def compare_steps(before, after):
-    """Per step: the lines that changed, and the charts whose drawing changed."""
+    """Per step: the lines that changed, and the charts whose settings changed."""
     steps = []
     before_steps = {step["label"]: step for step in before["steps"]} if before else {}
     for step in after["steps"]:
         old = before_steps.get(step["label"])
-        lines, charts = [], []
+        lines, charts, looks = [], {}, False
         if old is not None:
-            lines = [
-                line
-                for line in difflib.unified_diff(
-                    old["text"], step["text"], lineterm="", n=0
-                )
-                if line[0] in "+-" and not line.startswith(("+++", "---"))
-            ]
-            charts = [
-                name
-                for name in step["charts"]
-                if step["charts"][name] != old["charts"].get(name)
-            ]
+            looks = step["picture"] != old["picture"]
+            lines = compare_text(old["text"], step["text"])
+            for name in step["charts"]:
+                if step["charts"][name] != old["charts"].get(name):
+                    charts[name] = compare_chart(
+                        old["options"].get(name), step["options"].get(name)
+                    )
         steps.append(
             {
                 "label": step["label"],
@@ -101,13 +168,14 @@ def compare_steps(before, after):
                 "new": step,
                 "lines": lines,
                 "charts": charts,
+                "looks": looks,
             }
         )
     return steps
 
 
 def changed(step):
-    return step["old"] is None or step["lines"] or step["charts"]
+    return step["old"] is None or step["lines"] or step["charts"] or step["looks"]
 
 
 def verdict(before, after, steps):
@@ -192,16 +260,24 @@ def pair(before_video, after_video):
 def diff_html(step):
     if step["old"] is None:
         return "<p>before にない手順</p>"
-    lines = "".join(
-        f"<p>{chip('追加' if line[0] == '+' else '削除', 'green' if line[0] == '+' else 'red', 'outlined')} "
-        f"{html.escape(line[1:])}</p>"
-        for line in step["lines"]
-    )
-    charts = "".join(
-        f"<p>{chip('変化', 'yellow', 'outlined')} グラフ {html.escape(name)} の見た目が変わった</p>"
-        for name in step["charts"]
-    )
-    return lines + charts or "<p>文字とグラフは変わらない</p>"
+    lines = ""
+    if step["looks"]:
+        lines += f"<p>{chip('変化', 'yellow', 'outlined')} 画面の見た目が変わった</p>"
+    for kind, old, new in step["lines"]:
+        if kind == "change":
+            lines += f"<p>{chip('変化', 'yellow', 'outlined')} {html.escape(old)} → {html.escape(new)}</p>"
+        elif kind == "add":
+            lines += f"<p>{chip('追加', 'green', 'outlined')} {html.escape(new)}</p>"
+        else:
+            lines += f"<p>{chip('削除', 'red', 'outlined')} {html.escape(old)}</p>"
+    charts = ""
+    for name, notes in step["charts"].items():
+        items = "".join(f"<li>{html.escape(note)}</li>" for note in notes)
+        charts += (
+            f"<p>{chip('変化', 'yellow', 'outlined')} グラフ {html.escape(name)}</p>"
+            f"<ul>{items}</ul>"
+        )
+    return lines + charts or "<p>見た目も、文字も、グラフも変わらない</p>"
 
 
 def scenario(after, before, before_dir, index):

@@ -9,6 +9,13 @@
 //   const chart = echarts.init(element, "digital-agency");
 import * as echarts from "/vendor/echarts/echarts.esm.min.mjs";
 
+// Charts measure their text once and remember it. Wait for the font first, or a chart drawn
+// before the font arrives is laid out with the width of another font.
+await Promise.all([
+  document.fonts.load("400 12px 'Noto Sans JP'", "0123456789,.%円月火水木金土日"),
+  document.fonts.load("700 12px 'Noto Sans JP'", "0123456789,.%円月火水木金土日"),
+]);
+
 const TEXT = "#000000";
 const GRID_LINE = "#E6E6E6";
 const AXIS_LINE = "#949494";

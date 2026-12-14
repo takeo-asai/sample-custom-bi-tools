@@ -1,3 +1,6 @@
+[env]
+_.file = { path = ".env", redact = false }
+
 [tools]
 gcloud = "latest"
 biome = "latest"
@@ -38,14 +41,14 @@ depends = ["vendor", "e2e:setup"]
 run = "uv run python scripts/e2e.py"
 
 [tasks.deploy]
-description = "Run the E2E tests, build the image (with the report) with docker, push it to Artifact Registry, and deploy it to Cloud Run (needs GCP_PROJECT, GCP_REGION, AR_REPOSITORY, CLOUD_RUN_SERVICE, IAP_AUDIENCE)"
+description = "Run the E2E tests, build the image (with the report) with Apple container, push it to Artifact Registry, and deploy it to Cloud Run (needs GCP_PROJECT, GCP_REGION, AR_REPOSITORY, CLOUD_RUN_SERVICE, IAP_AUDIENCE)"
 depends = ["e2e"]
 run = '''
 image="${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT:?}/${AR_REPOSITORY:?}/${CLOUD_RUN_SERVICE:?}:$(git rev-parse --short HEAD)"
-gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
-docker build --platform linux/amd64 -t "$image" .
-docker push "$image"
-gcloud beta run deploy "$CLOUD_RUN_SERVICE" --project "$GCP_PROJECT" --region "$GCP_REGION" --image "$image" \
+gcloud auth print-access-token | container registry login --username oauth2accesstoken --password-stdin "$GCP_REGION-docker.pkg.dev"
+container build --platform linux/amd64 -t "$image" .
+container image push "$image"
+gcloud run deploy "$CLOUD_RUN_SERVICE" --project "$GCP_PROJECT" --region "$GCP_REGION" --image "$image" \
   --no-allow-unauthenticated --iap --set-env-vars "IAP_AUDIENCE=${IAP_AUDIENCE:?}"
 '''
 

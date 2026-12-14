@@ -6,3 +6,4 @@ app/static/vendor/
 e2e-report/
 app/static/e2e-report/
 .DS_Store
+.env
