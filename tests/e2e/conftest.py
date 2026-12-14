@@ -166,6 +166,13 @@ class Screen:
         self.page.evaluate("([x, y]) => __e2e.ripple(x, y)", [x, y])
         self.page.select_option(selector, value)
 
+    def fill(self, target, value, note):
+        """Type into a field and leave it, showing where and what in the video."""
+        x, y = self._point(target, note)
+        self.page.evaluate("([x, y]) => __e2e.ripple(x, y)", [x, y])
+        target.fill(value)
+        target.press("Tab")
+
     def note(self, text):
         self.page.evaluate("(text) => __e2e.note(text)", text)
 
