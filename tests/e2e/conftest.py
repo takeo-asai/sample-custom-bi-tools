@@ -63,6 +63,16 @@ async () => {
 }
 """
 
+# The heading of the card each chart sits in, to name the chart in the report.
+CHART_NAMES = """
+() => Object.fromEntries(
+  [...document.querySelectorAll(".chart")].map((element) => [
+    element.id,
+    element.closest("section")?.querySelector("h2, h3")?.textContent.trim() ?? element.id,
+  ])
+)
+"""
+
 # Drawn on top of the page (the video only): the pointer, a ripple on a click, a frame around
 # the target and a caption, so that a viewer sees where and what the user operated.
 # Styles are set through CSSOM, which the CSP allows.
@@ -239,6 +249,7 @@ class Screen:
             "text": text,
             "charts": charts,
             "options": options,
+            "chart_names": self.page.evaluate(CHART_NAMES),
             "picture": hashlib.sha256(picture).hexdigest()[:12],
             "picture_file": file,
             "start": round(self.last, 2),

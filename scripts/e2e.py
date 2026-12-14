@@ -114,10 +114,17 @@ KEYS = {
 
 
 def where(path):
-    text = ""
+    """A place in the chart settings, in words: ["series", 1, "data"] -> "2 番目の系列のデータ"."""
+    parts = []
     for part in path:
-        text += f"[{part}]" if isinstance(part, int) else f".{KEYS.get(part, part)}"
-    return text.lstrip(".")
+        if isinstance(part, int):
+            if parts and parts[-1] == "系列":
+                parts[-1] = f"{part + 1} 番目の系列"
+            else:
+                parts[-1:] = [f"{parts[-1]}[{part}]"] if parts else [f"[{part}]"]
+        else:
+            parts.append(KEYS.get(part, part))
+    return "の".join(parts)
 
 
 def short(value):
@@ -158,7 +165,8 @@ def compare_steps(before, after):
             lines = compare_text(old["text"], step["text"])
             for name in step["charts"]:
                 if step["charts"][name] != old["charts"].get(name):
-                    charts[name] = compare_chart(
+                    title = step.get("chart_names", {}).get(name, name)
+                    charts[title] = compare_chart(
                         old["options"].get(name), step["options"].get(name)
                     )
         steps.append(
@@ -180,16 +188,16 @@ def changed(step):
 
 def verdict(before, after, steps):
     if after is None:
-        return "removed", "なくなった"
+        return "removed", "確認をやめた"
     if after["outcome"] != "passed":
-        return "bad", "維持できていない" if before and before[
+        return "bad", "期待どおりに動かない" if before and before[
             "outcome"
-        ] == "passed" else "失敗"
+        ] == "passed" else "動かなかった"
     if before is None or before["outcome"] != "passed":
-        return "new", "新しく確認できた" if before is None else "直った"
+        return "new", "新しく確認した" if before is None else "直った"
     if any(changed(step) for step in steps):
-        return "changed", "維持（表示は変わった）"
-    return "same", "維持（変化なし）"
+        return "changed", "動くが、表示が変わった"
+    return "same", "変わっていない"
 
 
 def video(base, record, start=0, end=None):
@@ -220,13 +228,15 @@ def stills(before_dir, step):
         names[side] = f"/e2e-report/pictures/{name}"
     return f"""<div class="stills" data-before="{names["before"]}" data-after="{names["after"]}">
       <figure class="diff">{chip("違う場所（赤）", "red", "outlined")} <span class="count"></span>
-        <canvas aria-label="before と after で違う場所を赤く示した画面"></canvas></figure>
+        <canvas aria-label="変更前と変更後で違う場所を赤く示した画面"></canvas></figure>
       <div class="images">
-        <figure>{chip("before", "gray", "outlined")}<img src="{names["before"]}" alt="before の画面"></figure>
-        <figure>{chip("after", "gray", "outlined")}<img src="{names["after"]}" alt="after の画面"></figure>
+        <figure>{chip("変更前", "gray", "outlined")}<img src="{names["before"]}" alt="変更前の画面"></figure>
+        <figure>{chip("変更後", "gray", "outlined")}<img src="{names["after"]}" alt="変更後の画面"></figure>
       </div>
     </div>"""
 
+
+OUTCOME = {"passed": "成功", "failed": "失敗"}
 
 CHIP = {  # verdict -> chip-label color
     "same": "green",
@@ -266,8 +276,8 @@ def pair(before_video, after_video):
     """Before and after side by side, played together with one button and one slider."""
     return f"""<div class="pair">
       <div class="videos">
-        <figure>{chip("before", "gray", "outlined")}{before_video}</figure>
-        <figure>{chip("after", "gray", "outlined")}{after_video}</figure>
+        <figure>{chip("変更前", "gray", "outlined")}{before_video}</figure>
+        <figure>{chip("変更後", "gray", "outlined")}{after_video}</figure>
       </div>
       <div class="controls">
         <!-- component: button -->
@@ -280,7 +290,7 @@ def pair(before_video, after_video):
 
 def diff_html(step):
     if step["old"] is None:
-        return "<p>before にない手順</p>"
+        return "<p>変更前にない場面</p>"
     lines = ""
     if step["looks"]:
         lines += f"<p>{chip('変化', 'yellow', 'outlined')} 画面の見た目が変わった</p>"
@@ -328,9 +338,9 @@ def scenario(after, before, before_dir, index):
   </section>"""
     if rest:
         parts += f"<p>変化なし: {html.escape('、'.join(rest))}</p>"
-    outcomes = f"before: {before['outcome'] if before else 'なし'} / after: {after['outcome'] if after else 'なし'}"
+    outcomes = f"変更前: {OUTCOME[before['outcome']] if before else 'なし'} / 変更後: {OUTCOME[after['outcome']] if after else 'なし'}"
     parts += disclosure(
-        f"全編の動画を見る（{outcomes}）",
+        f"最初から最後までの動画（{outcomes}）",
         pair(video(before_dir, before), video(REPORT / "after", after)),
     )
     summary = f"{chip(label, CHIP[kind])} {html.escape(record['title'])}"
@@ -468,7 +478,7 @@ async function drawDifference(stills) {
     }
   }
   context.putImageData(out, 0, 0);
-  stills.querySelector(".count").textContent = `違う画素: ${count.toLocaleString("ja-JP")}`;
+  stills.querySelector(".count").textContent = `違う点: ${count.toLocaleString("ja-JP")}`;
 }
 document.querySelectorAll(".stills").forEach(drawDifference);
 """
@@ -486,6 +496,8 @@ COMPONENTS = [
 
 
 def build_report(base, sha, before_dir):
+    # A branch or tag is shown with its commit; a commit is shown as the commit only.
+    label = sha if base.startswith(sha) else f"{base}、{sha}"
     shutil.rmtree(SERVED, ignore_errors=True)
     SERVED.mkdir(parents=True)
     before, after = load(before_dir), load(REPORT / "after")
@@ -519,7 +531,7 @@ def build_report(base, sha, before_dir):
     # The app's CSP allows no inline script or style: the CSS and the JS are files.
     page = f"""<!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>動作確認: {html.escape(base)} と今の作業ツリーの比較</title>
+<title>動作確認の結果</title>
 <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/400.css">
 <link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/700.css">
 <link rel="stylesheet" href="/vendor/dads/global.css">
@@ -544,8 +556,8 @@ def build_report(base, sha, before_dir):
   </nav>
 
   <!-- component: heading -->
-  <div class="dads-heading" data-size="36" data-rule="6"><h1 class="dads-heading__heading">動作確認（E2E の結果）</h1></div>
-  <p>{html.escape(base)}（{sha}）と今の作業ツリーで、同じ操作をして比べています。画面に出た文字とグラフの見た目の違いを、シナリオごとに示します。</p>
+  <div class="dads-heading" data-size="36" data-rule="6"><h1 class="dads-heading__heading">動作確認の結果</h1></div>
+  <p>変更前（{html.escape(label)}）と変更後で、同じ操作をして、画面を比べました。違いを、シナリオごとに示します。</p>
 
   <section aria-labelledby="summary-heading">
     {heading(2, 24, "結果の一覧").replace("<h2 ", '<h2 id="summary-heading" ')}
@@ -555,8 +567,8 @@ def build_report(base, sha, before_dir):
       <table class="dads-table__table">
         <thead><tr>
           <th class="dads-table__col-header" scope="col">シナリオ</th>
-          <th class="dads-table__col-header" scope="col">判定</th>
-          <th class="dads-table__col-header" scope="col">変わった手順</th>
+          <th class="dads-table__col-header" scope="col">結果</th>
+          <th class="dads-table__col-header" scope="col">変わった場面</th>
         </tr></thead>
         <tbody>{rows}</tbody>
       </table>
