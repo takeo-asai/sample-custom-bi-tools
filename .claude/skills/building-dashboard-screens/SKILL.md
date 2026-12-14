@@ -22,7 +22,8 @@ description: デジタル庁のダッシュボードの指針と DADS に従っ�
 - [ ] 3. グラフとコンポーネントを選ぶ
 - [ ] 4. レイアウトを決める
 - [ ] 5. 実装する
-- [ ] 6. 確認する
+- [ ] 6. シナリオを追加する
+- [ ] 7. 確認する
 ```
 
 ### 1. 目的を確認する
@@ -68,11 +69,21 @@ description: デジタル庁のダッシュボードの指針と DADS に従っ�
 6. グラフ（KPI カードを含む）の JS は `app/static/js/dashboards/<画面>.js` に、素の ES モジュールで書く。API は数値を返し、画面が表示する。説明は HTML に書く。書き方は [references/charts.md](references/charts.md)、色は [references/colors.md](references/colors.md) に従う。
 7. プロジェクトの制約は [references/constraints.md](references/constraints.md) に従う。
 
-### 6. 確認する
+### 6. シナリオを追加する
+
+作った画面（修正した場合は、変わった振る舞い）のシナリオを、`tests/e2e/` に追加する。
+
+1. 画面を開いてから、主要な操作を終えるまでの流れを、1 つのテストにする（ゴールデンパス）。細かい JS や CSS のテストは書かない。
+2. テストの docstring は、維持したい振る舞いを、日本語の 1 文で書く（「〜すると、〜になる」）。レポートに、そのまま表示される。
+3. 操作は `screen.click(...)` と `screen.choose(...)` で書き、操作の説明を渡す。手順ごとに `screen.snap("…")` で記録する。
+4. 書き方は `tests/e2e/test_golden_path.py` の既存のテストに合わせる。
+
+### 7. 確認する
 
 1. `mise run dev` で起動し、ブラウザで `/` と作った画面を開く。コンソールに、エラーと CSP 違反が出ていないこと。
 2. 幅 500px 程度で、1 カラムになり、横スクロールが出ないこと。
 3. [references/review-checklist.md](references/review-checklist.md) を確認する。
 4. `hk check --all` が通ること。
+5. `mise run e2e` が通ること。
 
 ダッシュボードの一覧には、`app/static/dashboards/` 配下（サブディレクトリを含む）に `*.html` を置くだけで載る。一覧の更新は不要。

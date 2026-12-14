@@ -28,6 +28,15 @@ description = "Run the image on :8080 (IAP verification disabled)"
 depends = ["container:build"]
 run = "container run --rm -p 8080:8080 -e AUTH_DISABLED=1 sample-custom-bi-tools"
 
+[tasks."e2e:setup"]
+description = "Install the browser for the E2E tests"
+run = "uv run playwright install chromium"
+
+[tasks.e2e]
+description = "Run the E2E tests before (a base ref, default main) and after (the working tree), and build e2e-report/index.html"
+depends = ["vendor", "e2e:setup"]
+run = "uv run python scripts/e2e.py"
+
 [tasks.hooks]
 description = "List Claude Code hooks in .claude/hooks"
 run = ".claude/hooks/list-hooks.py"

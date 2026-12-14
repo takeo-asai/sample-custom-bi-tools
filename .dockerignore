@@ -5,3 +5,5 @@ node_modules
 app/static/vendor
 **/__pycache__
 .ruff_cache
+app/static/e2e-report
+e2e-report

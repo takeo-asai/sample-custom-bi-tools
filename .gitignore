@@ -3,3 +3,6 @@ node_modules/
 __pycache__/
 .ruff_cache/
 app/static/vendor/
+e2e-report/
+app/static/e2e-report/
+.DS_Store

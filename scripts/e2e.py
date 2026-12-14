@@ -1,0 +1,431 @@
+"""Run the E2E tests before (a base git ref) and after (the working tree), and build the report.
+
+    mise run e2e                    # compare with main
+    mise run e2e -- --base HEAD~1   # compare with another ref
+    mise run e2e -- --headed        # other arguments go to pytest
+
+The result is app/static/e2e-report/, which the app serves at /e2e-report/. The "before" run is cached by commit and by the tests.
+"""
+
+import argparse
+import difflib
+import hashlib
+import html
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+REPORT = ROOT / "e2e-report"  # work: the runs and the cache of before
+SERVED = ROOT / "app/static/e2e-report"  # the report the app serves at /e2e-report/
+VENDOR = Path("app/static/vendor")
+
+
+def git(*args, cwd=ROOT):
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def run_tests(app_root, out, pytest_args):
+    """Run the tests (always the ones in this checkout) against the app in app_root."""
+    shutil.rmtree(out, ignore_errors=True)
+    env = {**os.environ, "E2E_ROOT": str(app_root), "E2E_OUT": str(out)}
+    subprocess.run(
+        [sys.executable, "-m", "pytest", "tests/e2e", *pytest_args],
+        cwd=ROOT,
+        env=env,
+        check=False,
+    )
+
+
+def tests_digest():
+    digest = hashlib.sha1()
+    for path in sorted((ROOT / "tests/e2e").glob("*.py")):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:8]
+
+
+def run_before(base, pytest_args):
+    sha = git("rev-parse", "--short", base)
+    out = REPORT / "before" / f"{sha}-{tests_digest()}"
+    if (out / "results.json").exists():
+        print(f"before: {base} ({sha}) is cached")
+        return sha, out
+    worktree = Path(tempfile.mkdtemp(prefix="e2e-before-")) / "app"
+    git("worktree", "add", "--detach", str(worktree), sha)
+    try:
+        shutil.copytree(
+            ROOT / VENDOR, worktree / VENDOR
+        )  # gitignored, so not in the checkout
+        run_tests(worktree, out, pytest_args)
+    finally:
+        git("worktree", "remove", "--force", str(worktree))
+    return sha, out
+
+
+def load(out):
+    path = out / "results.json"
+    records = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
+    return {record["id"]: record for record in records}
+
+
+def compare_steps(before, after):
+    """Per step: the lines that changed, and the charts whose drawing changed."""
+    steps = []
+    before_steps = {step["label"]: step for step in before["steps"]} if before else {}
+    for step in after["steps"]:
+        old = before_steps.get(step["label"])
+        lines, charts = [], []
+        if old is not None:
+            lines = [
+                line
+                for line in difflib.unified_diff(
+                    old["text"], step["text"], lineterm="", n=0
+                )
+                if line[0] in "+-" and not line.startswith(("+++", "---"))
+            ]
+            charts = [
+                name
+                for name in step["charts"]
+                if step["charts"][name] != old["charts"].get(name)
+            ]
+        steps.append(
+            {
+                "label": step["label"],
+                "old": old,
+                "new": step,
+                "lines": lines,
+                "charts": charts,
+            }
+        )
+    return steps
+
+
+def changed(step):
+    return step["old"] is None or step["lines"] or step["charts"]
+
+
+def verdict(before, after, steps):
+    if after is None:
+        return "removed", "なくなった"
+    if after["outcome"] != "passed":
+        return "bad", "維持できていない" if before and before[
+            "outcome"
+        ] == "passed" else "失敗"
+    if before is None or before["outcome"] != "passed":
+        return "new", "新しく確認できた" if before is None else "直った"
+    if any(changed(step) for step in steps):
+        return "changed", "維持（表示は変わった）"
+    return "same", "維持（変化なし）"
+
+
+def video(base, record, start=0, end=None):
+    """A <video> for the span start..end of a recorded video; the file is copied next to the report."""
+    if record is None:
+        return "<p>（なし）</p>"
+    side = "after" if base == REPORT / "after" else "before"
+    name = f"{side}-{Path(record['video']).name}"
+    (SERVED / "videos").mkdir(parents=True, exist_ok=True)
+    shutil.copy(base / record["video"], SERVED / "videos" / name)
+    end = record["duration"] if end is None else end
+    return (
+        f'<video muted playsinline preload="auto" data-src="/e2e-report/videos/{name}" '
+        f'data-start="{start}" data-end="{end}"></video>'
+    )
+
+
+CHIP = {  # verdict -> chip-label color
+    "same": "green",
+    "changed": "yellow",
+    "bad": "red",
+    "new": "blue",
+    "removed": "gray",
+}
+ICON = (
+    '<svg class="dads-disclosure__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="11" fill="currentcolor" />'
+    '<circle class="dads-disclosure__icon-circle" cx="12" cy="12" r="8" fill="currentcolor" />'
+    '<path class="dads-disclosure__icon-triangle" d="M17 10H7L12 15L17 10Z" fill="Canvas" /></svg>'
+)
+
+
+def chip(text, color, style="filled-1"):
+    return f'<span class="dads-chip-label" data-style="{style}" data-color="{color}">{html.escape(text)}</span>'
+
+
+def heading(level, size, text):
+    return (
+        f'<div class="dads-heading" data-size="{size}"><h{level} class="dads-heading__heading">'
+        f"{html.escape(text)}</h{level}></div>"
+    )
+
+
+def disclosure(summary, content, opened=False):
+    return f"""<!-- component: disclosure -->
+<details class="dads-disclosure"{" open" if opened else ""}>
+  <summary class="dads-disclosure__summary">{ICON}{summary}</summary>
+  <div class="dads-disclosure__content">{content}</div>
+</details>"""
+
+
+def pair(before_video, after_video):
+    """Before and after side by side, played together with one button and one slider."""
+    return f"""<div class="pair">
+      <div class="videos">
+        <figure>{chip("before", "gray", "outlined")}{before_video}</figure>
+        <figure>{chip("after", "gray", "outlined")}{after_video}</figure>
+      </div>
+      <div class="controls">
+        <!-- component: button -->
+        <button class="dads-button" data-size="md" data-type="outline" type="button">▶ 同時に再生</button>
+        <!-- DADS にスライダーはない。再生位置を合わせるために、標準の input を使う -->
+        <input type="range" min="0" max="1" step="0.001" value="0" aria-label="再生位置">
+      </div>
+    </div>"""
+
+
+def diff_html(step):
+    if step["old"] is None:
+        return "<p>before にない手順</p>"
+    lines = "".join(
+        f"<p>{chip('追加' if line[0] == '+' else '削除', 'green' if line[0] == '+' else 'red', 'outlined')} "
+        f"{html.escape(line[1:])}</p>"
+        for line in step["lines"]
+    )
+    charts = "".join(
+        f"<p>{chip('変化', 'yellow', 'outlined')} グラフ {html.escape(name)} の見た目が変わった</p>"
+        for name in step["charts"]
+    )
+    return lines + charts or "<p>文字とグラフは変わらない</p>"
+
+
+def scenario(after, before, before_dir, index):
+    """The detail of one scenario, and what the list at the top shows."""
+    steps = compare_steps(before, after) if after else []
+    kind, label = verdict(before, after, steps)
+    record = after or before
+    # Only the steps that differ are shown as clips (all of them when the scenario fails).
+    shown = [step for step in steps if kind == "bad" or changed(step)]
+    rest = [step["label"] for step in steps if step not in shown]
+    parts = ""
+    for step in shown:
+        before_video = (
+            video(before_dir, before, step["old"]["start"], step["old"]["end"])
+            if step["old"]
+            else video(before_dir, None)
+        )
+        after_video = video(
+            REPORT / "after", after, step["new"]["start"], step["new"]["end"]
+        )
+        parts += f"""
+  <section class="step">
+    {heading(3, 20, step["label"])}
+    {pair(before_video, after_video)}
+    {diff_html(step)}
+  </section>"""
+    if rest:
+        parts += f"<p>変化なし: {html.escape('、'.join(rest))}</p>"
+    outcomes = f"before: {before['outcome'] if before else 'なし'} / after: {after['outcome'] if after else 'なし'}"
+    parts += disclosure(
+        f"全編の動画を見る（{outcomes}）",
+        pair(video(before_dir, before), video(REPORT / "after", after)),
+    )
+    summary = f"{chip(label, CHIP[kind])} {html.escape(record['title'])}"
+    detail = (
+        f'<div id="s{index}">' + disclosure(summary, parts, kind != "same") + "</div>"
+    )
+    return {
+        "kind": kind,
+        "label": label,
+        "title": record["title"],
+        "changed": sum(1 for step in steps if changed(step)),
+        "total": len(steps),
+        "detail": detail,
+    }
+
+
+STYLE = """
+.pair .videos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 768px) { .pair .videos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pair figure { margin: 0; }
+.pair video { display: block; width: 100%; margin-top: 0.5rem; }
+.controls { display: flex; gap: 1rem; align-items: center; margin-top: 0.5rem; }
+.controls input { flex: 1; }
+.step { display: grid; gap: 0.75rem; margin: 1rem 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.dads-disclosure + .dads-disclosure, #detail > div + div { margin-top: 0.5rem; }
+"""
+
+
+PLAYER = """
+// A pair plays before and after together: both start at once, a finished one waits for the other,
+// and then both start again. The slider moves both to the same point of their spans.
+function setup(pair) {
+  const videos = [...pair.querySelectorAll("video")];
+  const button = pair.querySelector("button");
+  const range = pair.querySelector("input");
+  const span = (v) => [+v.dataset.start, +v.dataset.end];
+  let playing = false;
+  let restarting = false;
+
+  const seek = (p) => videos.forEach((v) => {
+    const [start, end] = span(v);
+    v.currentTime = start + (end - start) * p;
+  });
+  const seeked = (v) => new Promise((done) => {
+    v.addEventListener("seeked", done, { once: true });
+    setTimeout(done, 500);
+  });
+  const restart = async () => {
+    restarting = true;
+    seek(0);
+    await Promise.all(videos.map(seeked));
+    await Promise.all(videos.map((v) => v.play()));
+    restarting = false;
+  };
+  const tick = () => {
+    if (!playing) return;
+    if (!restarting) {
+      const running = videos.filter((v) => v.currentTime < span(v)[1] && !v.ended);
+      videos.filter((v) => !running.includes(v)).forEach((v) => v.pause());
+      const lead = videos[videos.length - 1];
+      const [start, end] = span(lead);
+      range.value = Math.min(1, Math.max(0, (lead.currentTime - start) / (end - start)));
+      if (running.length === 0) restart();
+    }
+    requestAnimationFrame(tick);
+  };
+  const play = () => { playing = true; button.textContent = "⏸ 停止"; restart(); tick(); };
+  const stop = () => { playing = false; button.textContent = "▶ 同時に再生"; videos.forEach((v) => v.pause()); };
+
+  videos.forEach((v) => { v.src = v.dataset.src; });
+  button.addEventListener("click", () => (playing ? stop() : play()));
+  range.addEventListener("input", () => { stop(); seek(+range.value); });
+  // Start by itself when the pair comes into view, so that the difference is seen at once.
+  new IntersectionObserver((entries, observer) => {
+    if (entries.some((entry) => entry.isIntersecting)) { observer.disconnect(); play(); }
+  }).observe(pair);
+}
+document.querySelectorAll(".pair").forEach(setup);
+"""
+
+
+COMPONENTS = [
+    "breadcrumb",
+    "button",
+    "chip-label",
+    "disclosure",
+    "heading",
+    "link",
+    "table",
+]
+
+
+def build_report(base, sha, before_dir):
+    shutil.rmtree(SERVED, ignore_errors=True)
+    SERVED.mkdir(parents=True)
+    before, after = load(before_dir), load(REPORT / "after")
+    ids = list(after) + [id_ for id_ in before if id_ not in after]
+    items = [
+        scenario(after.get(id_), before.get(id_), before_dir, index)
+        for index, id_ in enumerate(ids)
+    ]
+
+    counts = "".join(
+        f"{chip(f'{label} {n} 件', CHIP[kind])}"
+        for kind in CHIP
+        for label, n in [
+            (
+                next((i["label"] for i in items if i["kind"] == kind), ""),
+                sum(i["kind"] == kind for i in items),
+            )
+        ]
+        if n
+    )
+    rows = "".join(
+        f'<tr><td><a class="dads-link" href="#s{index}">{html.escape(item["title"])}</a></td>'
+        f"<td>{chip(item['label'], CHIP[item['kind']])}</td>"
+        f"<td>{item['changed']} / {item['total']}</td></tr>"
+        for index, item in enumerate(items)
+    )
+    styles = "".join(
+        f'<link rel="stylesheet" href="/vendor/dads/components/{name}/{name}.css">\n'
+        for name in COMPONENTS
+    )
+    # The app's CSP allows no inline script or style: the CSS and the JS are files.
+    page = f"""<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>動作確認: {html.escape(base)} と今の作業ツリーの比較</title>
+<link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/400.css">
+<link rel="stylesheet" href="/vendor/fonts/noto-sans-jp/700.css">
+<link rel="stylesheet" href="/vendor/dads/global.css">
+{styles}<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/e2e-report/report.css">
+<script defer src="/e2e-report/report.js"></script></head><body>
+<main>
+  <!-- component: breadcrumb -->
+  <nav class="dads-breadcrumb" aria-labelledby="breadcrumb-label">
+    <span id="breadcrumb-label" class="dads-u-visually-hidden">現在位置</span>
+    <p class="dads-breadcrumb__list">
+      <span class="dads-breadcrumb__item">
+        <a class="dads-breadcrumb__link" href="/">ダッシュボード一覧</a>
+        <span class="dads-breadcrumb__separator">
+          <svg class="dads-breadcrumb__separator-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M4.5 11L4 10.5L8 6.5L4 2.5L4.5 2L9 6.5L4.5 11Z" fill="currentcolor" />
+          </svg>
+        </span>
+      </span>
+      <span class="dads-breadcrumb__item" aria-current="page">動作確認</span>
+    </p>
+  </nav>
+
+  <!-- component: heading -->
+  <div class="dads-heading" data-size="36" data-rule="6"><h1 class="dads-heading__heading">動作確認（E2E の結果）</h1></div>
+  <p>{html.escape(base)}（{sha}）と今の作業ツリーで、同じ操作をして比べています。画面に出た文字とグラフの見た目の違いを、シナリオごとに示します。</p>
+
+  <section aria-labelledby="summary-heading">
+    {heading(2, 24, "結果の一覧").replace("<h2 ", '<h2 id="summary-heading" ')}
+    <div class="chips">{counts}</div>
+    <!-- component: table -->
+    <div class="dads-table table-full">
+      <table class="dads-table__table">
+        <thead><tr>
+          <th class="dads-table__col-header" scope="col">シナリオ</th>
+          <th class="dads-table__col-header" scope="col">判定</th>
+          <th class="dads-table__col-header" scope="col">変わった手順</th>
+        </tr></thead>
+        <tbody>{rows}</tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="detail" aria-labelledby="detail-heading">
+    {heading(2, 24, "シナリオごとの比較").replace("<h2 ", '<h2 id="detail-heading" ')}
+    {"".join(item["detail"] for item in items)}
+  </section>
+</main>
+</body></html>"""
+    (SERVED / "index.html").write_text(page, encoding="utf-8")
+    (SERVED / "report.css").write_text(STYLE, encoding="utf-8")
+    (SERVED / "report.js").write_text(PLAYER, encoding="utf-8")
+    return "http://localhost:8000/e2e-report/ (mise run dev)"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--base", default="main", help="the git ref for before (default: main)"
+    )
+    args, pytest_args = parser.parse_known_args()
+    sha, before_dir = run_before(args.base, pytest_args)
+    run_tests(ROOT, REPORT / "after", pytest_args)
+    print(f"report: {build_report(args.base, sha, before_dir)}")
+
+
+if __name__ == "__main__":
+    main()
