@@ -37,6 +37,17 @@ description = "Run the E2E tests before (a base ref, default main) and after (th
 depends = ["vendor", "e2e:setup"]
 run = "uv run python scripts/e2e.py"
 
+[tasks.deploy]
+description = "Run the E2E tests, build the image (with the report) with docker, push it to Artifact Registry, and deploy it to Cloud Run (needs GCP_PROJECT, GCP_REGION, AR_REPOSITORY, CLOUD_RUN_SERVICE)"
+depends = ["e2e"]
+run = '''
+image="${GCP_REGION:?}-docker.pkg.dev/${GCP_PROJECT:?}/${AR_REPOSITORY:?}/${CLOUD_RUN_SERVICE:?}:$(git rev-parse --short HEAD)"
+gcloud auth configure-docker "$GCP_REGION-docker.pkg.dev" --quiet
+docker build --platform linux/amd64 -t "$image" .
+docker push "$image"
+gcloud run deploy "$CLOUD_RUN_SERVICE" --project "$GCP_PROJECT" --region "$GCP_REGION" --image "$image"
+'''
+
 [tasks.hooks]
 description = "List Claude Code hooks in .claude/hooks"
 run = ".claude/hooks/list-hooks.py"
