@@ -35,12 +35,12 @@ def run_tests(app_root, out, pytest_args):
     """Run the tests (always the ones in this checkout) against the app in app_root."""
     shutil.rmtree(out, ignore_errors=True)
     env = {**os.environ, "E2E_ROOT": str(app_root), "E2E_OUT": str(out)}
-    subprocess.run(
+    return subprocess.run(
         [sys.executable, "-m", "pytest", "tests/e2e", *pytest_args],
         cwd=ROOT,
         env=env,
         check=False,
-    )
+    ).returncode
 
 
 def tests_digest():
@@ -423,8 +423,10 @@ def main():
     )
     args, pytest_args = parser.parse_known_args()
     sha, before_dir = run_before(args.base, pytest_args)
-    run_tests(ROOT, REPORT / "after", pytest_args)
+    code = run_tests(ROOT, REPORT / "after", pytest_args)
     print(f"report: {build_report(args.base, sha, before_dir)}")
+    # The report is built even when the tests fail; the exit code is the result of the "after" run.
+    sys.exit(code)
 
 
 if __name__ == "__main__":
