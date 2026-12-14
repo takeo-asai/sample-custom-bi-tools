@@ -207,6 +207,27 @@ def video(base, record, start=0, end=None):
     )
 
 
+def stills(before_dir, step):
+    """The page at the end of a step, before and after, and the places where they differ (drawn by report.js)."""
+    names = {}
+    for side, base, record in (
+        ("before", before_dir, step["old"]),
+        ("after", REPORT / "after", step["new"]),
+    ):
+        name = f"{side}-{Path(record['picture_file']).name}"
+        (SERVED / "pictures").mkdir(parents=True, exist_ok=True)
+        shutil.copy(base / record["picture_file"], SERVED / "pictures" / name)
+        names[side] = f"/e2e-report/pictures/{name}"
+    return f"""<div class="stills" data-before="{names["before"]}" data-after="{names["after"]}">
+      <figure class="diff">{chip("違う場所（赤）", "red", "outlined")} <span class="count"></span>
+        <canvas aria-label="before と after で違う場所を赤く示した画面"></canvas></figure>
+      <div class="images">
+        <figure>{chip("before", "gray", "outlined")}<img src="{names["before"]}" alt="before の画面"></figure>
+        <figure>{chip("after", "gray", "outlined")}<img src="{names["after"]}" alt="after の画面"></figure>
+      </div>
+    </div>"""
+
+
 CHIP = {  # verdict -> chip-label color
     "same": "green",
     "changed": "yellow",
@@ -301,8 +322,9 @@ def scenario(after, before, before_dir, index):
         parts += f"""
   <section class="step">
     {heading(3, 20, step["label"])}
-    {pair(before_video, after_video)}
     {diff_html(step)}
+    {stills(before_dir, step) if step["looks"] else ""}
+    {disclosure("動画で見る", pair(before_video, after_video))}
   </section>"""
     if rest:
         parts += f"<p>変化なし: {html.escape('、'.join(rest))}</p>"
@@ -333,6 +355,11 @@ STYLE = """
 .controls { display: flex; gap: 1rem; align-items: center; margin-top: 0.5rem; }
 .controls input { flex: 1; }
 .step { display: grid; gap: 0.75rem; margin: 1rem 0; }
+.stills { display: grid; gap: 1rem; }
+.stills figure { margin: 0; }
+.stills img, .stills canvas { display: block; width: 100%; height: auto; margin-top: 0.5rem; border: 1px solid #ccc; }
+.stills .images { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+@media (min-width: 768px) { .stills .images { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .dads-disclosure + .dads-disclosure, #detail > div + div { margin-top: 0.5rem; }
 """
@@ -388,6 +415,62 @@ function setup(pair) {
   }).observe(pair);
 }
 document.querySelectorAll(".pair").forEach(setup);
+
+// The places where the two screens differ are painted red over a faded copy of the after screen.
+const load = (src) => new Promise((done, fail) => {
+  const image = new Image();
+  image.onload = () => done(image);
+  image.onerror = fail;
+  image.src = src;
+});
+const pixels = (image, width, height) => {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(image, 0, 0);
+  return context.getImageData(0, 0, width, height).data;
+};
+async function drawDifference(stills) {
+  const [before, after] = await Promise.all([load(stills.dataset.before), load(stills.dataset.after)]);
+  const width = Math.max(before.width, after.width);
+  const height = Math.max(before.height, after.height);
+  const a = pixels(before, width, height);
+  const b = pixels(after, width, height);
+  const canvas = stills.querySelector("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  const out = context.createImageData(width, height);
+  const differs = new Uint8Array(width * height);
+  let count = 0;
+  for (let i = 0; i < width * height; i++) {
+    const k = i * 4;
+    const d = Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) + Math.abs(a[k + 3] - b[k + 3]);
+    if (d > 0) { differs[i] = 1; count++; }
+    // The after screen, faded to 30%.
+    for (let c = 0; c < 3; c++) out.data[k + c] = 255 - (255 - b[k + c]) * 0.3;
+    out.data[k + 3] = 255;
+  }
+  // A difference of one pixel is hard to see: paint a 5 x 5 square around each.
+  const R = 2;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (!differs[y * width + x]) continue;
+      for (let dy = -R; dy <= R; dy++) {
+        for (let dx = -R; dx <= R; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+          const k = (ny * width + nx) * 4;
+          out.data[k] = 229; out.data[k + 1] = 57; out.data[k + 2] = 53;
+        }
+      }
+    }
+  }
+  context.putImageData(out, 0, 0);
+  stills.querySelector(".count").textContent = `違う画素: ${count.toLocaleString("ja-JP")}`;
+}
+document.querySelectorAll(".stills").forEach(drawDifference);
 """
 
 

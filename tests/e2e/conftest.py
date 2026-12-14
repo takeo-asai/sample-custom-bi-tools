@@ -140,8 +140,9 @@ def server():
 class Screen:
     """A browser page that records what the user sees, step by step, for the report."""
 
-    def __init__(self, page, base_url, started):
+    def __init__(self, page, base_url, started, name):
         self.page = page
+        self.name = name
         self.base_url = base_url
         self.started = (
             started  # when the video started; a step is a time span of the video
@@ -224,6 +225,9 @@ class Screen:
         self.page.evaluate("__e2e.hide(true)")
         picture = self.page.screenshot(full_page=True, animations="disabled")
         self.page.evaluate("__e2e.hide(false)")
+        file = f"pictures/{self.name}-{len(self.steps)}.png"
+        (OUT / file).parent.mkdir(parents=True, exist_ok=True)
+        (OUT / file).write_bytes(picture)
         now = time.monotonic() - self.started
         text = [
             line for line in self.page.inner_text("main").splitlines() if line.strip()
@@ -236,6 +240,7 @@ class Screen:
             "charts": charts,
             "options": options,
             "picture": hashlib.sha256(picture).hexdigest()[:12],
+            "picture_file": file,
             "start": round(self.last, 2),
             "end": round(now + HOLD, 2),
         }
@@ -254,7 +259,7 @@ def screen(browser, server, request):
         record_video_size={"width": 960, "height": 540},
     )
     context.add_init_script(OVERLAY)
-    screen = Screen(context.new_page(), server, time.monotonic())
+    screen = Screen(context.new_page(), server, time.monotonic(), name)
     yield screen
     video = screen.page.video
     context.close()
